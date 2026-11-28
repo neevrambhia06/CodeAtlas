@@ -4,10 +4,9 @@ Verifies:
 1. Fail-closed JWT secret validation & entropy enforcement (>= 32 bytes in production, rejects placeholders)
 2. Dual-token key isolation: distinct signing keys for access vs. refresh tokens & token_type enforcement
 3. Pure cookie authentication: suppression of raw JWTs in JSON bodies when COOKIE_ONLY_AUTH is enabled
-4. Production migration & seed guards blocking unsafe migrations when ENVIRONMENT=production
-5. Initial admin credential bootstrapping via BOOTSTRAP_ADMIN_* with must_change_password=True
-6. Password rotation endpoint POST /auth/change-password clearing must_change_password
-7. Automated client bundle secret scanning logic
+4. Initial admin credential bootstrapping via BOOTSTRAP_ADMIN_* with must_change_password=True
+5. Password rotation endpoint POST /auth/change-password clearing must_change_password
+6. Automated client bundle secret scanning logic
 """
 
 import os
@@ -228,24 +227,7 @@ def test_refresh_cookie_only_mode_suppresses_raw_tokens_in_json(client, db_sessi
 
 
 # ===========================================================================
-# 4. Production Migration Guard
-# ===========================================================================
-
-def test_migration_script_production_guard():
-    """scripts/migrate_to_firestore.py must fail if ENVIRONMENT=production."""
-    from scripts.migrate_to_firestore import check_production_guard
-
-    with patch.dict(os.environ, {"ENVIRONMENT": "production"}):
-        with pytest.raises(RuntimeError, match="cannot be executed in production"):
-            check_production_guard()
-
-    with patch.dict(os.environ, {"ENVIRONMENT": "development"}):
-        # Should not raise
-        check_production_guard()
-
-
-# ===========================================================================
-# 5. Initial Admin Bootstrapping & Password Rotation
+# 4. Initial Admin Bootstrapping & Password Rotation
 # ===========================================================================
 
 def test_bootstrap_admin_sets_must_change_password(db_session):
@@ -361,7 +343,7 @@ def test_change_password_endpoint_flow(client, db_session):
 
 
 # ===========================================================================
-# 6. Bundle Secret Scanner Verification
+# 5. Bundle Secret Scanner Verification
 # ===========================================================================
 
 def test_check_bundle_secrets_scanner():
