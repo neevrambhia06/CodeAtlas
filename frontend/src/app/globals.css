@@ -1,0 +1,266 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Exact CodeAtlas SaaS Production Palette */
+  --color-primary: #2563EB;        /* Royal Blue */
+  --color-primary-hover: #1D4ED8;  /* Deep Royal Blue */
+  --color-primary-light: #EFF6FF;  /* Blue 50 */
+  --color-secondary: #14B8A6;      /* Teal */
+  --color-secondary-hover: #0D9488;/* Deep Teal */
+  --color-secondary-light: #F0FDFA;/* Teal 50 */
+  --color-accent: #F59E0B;         /* Amber */
+  --color-accent-light: #FEF3C7;   /* Amber 50 */
+
+  --color-bg-base: #F8FAFC;        /* Slate 50 */
+  --color-bg-surface: #FFFFFF;     /* White Card/Surface */
+  --color-bg-surface-raised: #F1F5F9; /* Slate 100 */
+  
+  --color-border-subtle: #E5E7EB;  /* Light Gray Border */
+  --color-border-strong: #CBD5E1;  /* Slate 300 */
+  
+  --color-text-main: #0F172A;      /* Slate 900 for high-contrast crisp text */
+  --color-text-muted: #64748B;     /* Slate 500 for secondary body */
+  --color-text-dim: #94A3B8;       /* Slate 400 for captions & icons */
+  
+  --color-status-success: #22C55E; /* Emerald Green */
+  --color-status-error: #EF4444;   /* Rose Red */
+  --color-status-warning: #F59E0B; /* Amber */
+  --color-status-info: #2563EB;    /* Blue */
+
+  /* Radii - 8pt grid aligned */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+}
+
+.dark {
+  /* Dark Mode Palette */
+  --color-primary: #3B82F6;        /* Bright Blue */
+  --color-primary-hover: #60A5FA;  /* Sky Blue */
+  --color-primary-light: #1E293B;  /* Muted Blue Tint */
+  --color-secondary: #2DD4BF;      /* Bright Teal */
+  --color-secondary-hover: #5EEAD4;
+  --color-secondary-light: #132E35;
+  --color-accent: #FBBF24;         /* Bright Amber */
+  --color-accent-light: #382E1E;
+
+  --color-bg-base: #0B0F17;        /* Deep Canvas */
+  --color-bg-surface: #151D2A;     /* Elevated Card Surface */
+  --color-bg-surface-raised: #1E293B; /* High Elevation / Hover */
+  
+  --color-border-subtle: #243042;  /* Dark Slate Border */
+  --color-border-strong: #334155;
+  
+  --color-text-main: #F8FAFC;      /* High contrast light text */
+  --color-text-muted: #94A3B8;     /* Slate 400 */
+  --color-text-dim: #64748B;
+  
+  --color-status-success: #4ADE80;
+  --color-status-error: #F87171;
+  --color-status-warning: #FBBF24;
+  --color-status-info: #60A5FA;
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-primaryhover: var(--color-primary-hover);
+  --color-primarylight: var(--color-primary-light);
+  --color-secondary: var(--color-secondary);
+  --color-secondaryhover: var(--color-secondary-hover);
+  --color-secondarylight: var(--color-secondary-light);
+  --color-accent: var(--color-accent);
+  --color-accentlight: var(--color-accent-light);
+
+  --color-bgbase: var(--color-bg-base);
+  --color-surface: var(--color-bg-surface);
+  --color-surfaceraised: var(--color-bg-surface-raised);
+  --color-bordercolor: var(--color-border-subtle);
+  --color-borderstrong: var(--color-border-strong);
+  
+  --color-textmain: var(--color-text-main);
+  --color-textmuted: var(--color-text-muted);
+  --color-textdim: var(--color-text-dim);
+  
+  --color-success: var(--color-status-success);
+  --color-error: var(--color-status-error);
+  --color-warning: var(--color-status-warning);
+  --color-info: var(--color-status-info);
+
+  --font-display: var(--font-space-grotesk);
+  --font-heading: var(--font-manrope);
+  --font-body: var(--font-dm-sans);
+}
+
+body {
+  background-color: var(--color-bg-base);
+  color: var(--color-text-main);
+  font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-manrope), system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-space-grotesk), monospace, sans-serif;
+}
+
+/* 16px Rounded Cards with Soft Elevation */
+.card-premium {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-premium:hover {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  border-color: var(--color-border-strong);
+  transform: translateY(-2px);
+}
+
+/* Primary Button Styling */
+.btn-primary {
+  background: var(--color-primary);
+  color: #FFFFFF;
+  border-radius: var(--radius-md);
+  font-family: var(--font-manrope), sans-serif;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-shadow: 0 1px 2px 0 rgba(37, 99, 235, 0.2);
+  transition: all 0.2s ease-in-out;
+  cursor: pointer;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-primary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Secondary Button Styling */
+.btn-secondary {
+  background: var(--color-bg-surface);
+  color: var(--color-text-main);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  font-family: var(--font-manrope), sans-serif;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease-in-out;
+  cursor: pointer;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-bg-surface-raised);
+  border-color: var(--color-border-strong);
+  color: var(--color-primary);
+}
+
+.btn-secondary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.heading-display {
+  font-family: var(--font-space-grotesk), sans-serif;
+  letter-spacing: -0.03em;
+}
+
+/* Fluid Fade-In Animation */
+.animate-fade-in {
+  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* React Flow Visual Customizations */
+.react-flow__attribution {
+  display: none !important;
+}
+
+.react-flow__handle {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 9999px !important;
+  border: 2px solid #FFFFFF !important;
+  background-color: var(--color-primary) !important;
+  transition: transform 0.2s ease;
+}
+
+.react-flow__handle:hover {
+  transform: scale(1.3);
+}
+
+.dark .react-flow__handle {
+  border: 2px solid #151D2A !important;
+}
+
+.dark .react-flow__controls {
+  background: #151D2A !important;
+  border-color: #243042 !important;
+}
+
+.dark .react-flow__controls button {
+  background: #151D2A !important;
+  border-bottom-color: #243042 !important;
+  color: #F8FAFC !important;
+}
+
+.dark .react-flow__controls button:hover {
+  background: #1E293B !important;
+}
+
+.dark .react-flow__minimap {
+  background: #151D2A !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-subtle);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-dim);
+}
