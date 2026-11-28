@@ -41,6 +41,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     needs: lint
+    # Obviously fake values so main.py's required-env check passes in CI.
+    # These are NOT secrets. No step in this job calls an external service.
+    # ENVIRONMENT=test makes core/secret_validator.py accept the short placeholder,
+    # and stops main.py from connecting to a DB or bootstrapping an admin at import time.
+    env:
+      JWT_SECRET: ci-placeholder-not-a-secret
+      LLM_API_KEY: ci-placeholder
+      ENVIRONMENT: test
     steps:
       - uses: actions/checkout@v3
 
