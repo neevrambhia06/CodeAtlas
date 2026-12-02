@@ -11,7 +11,6 @@ export default function Register() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [role, setRole] = useState('Developer');
   const [consentGiven, setConsentGiven] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -46,7 +45,6 @@ export default function Register() {
           name,
           email,
           password,
-          role,
           consent_given: consentGiven,
           consent_version: 'v1.0',
         }),
@@ -214,24 +212,6 @@ export default function Register() {
                 </button>
               </div>
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-textmuted mb-1.5" htmlFor="register-role">
-              Primary Role
-            </label>
-            <select
-              id="register-role"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-bordercolor focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-bgbase text-primary text-sm font-medium"
-              disabled={loading}
-            >
-              <option value="Developer">Developer / Staff Engineer</option>
-              <option value="Organization Owner">Organization Owner / VP Eng</option>
-              <option value="Admin">System Administrator</option>
-              <option value="Viewer">Read-Only Viewer</option>
-            </select>
           </div>
 
           <div className="flex items-start gap-3 pt-2">

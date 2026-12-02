@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import re
 from core.rate_limit import rate_limit, get_client_ip
 from .auth_handler import sign_jwt, decode_jwt, sign_mfa_pending_token
-from .dependencies import log_audit_event, get_current_user
+from .dependencies import log_audit_event, get_current_user, ROLE_DEVELOPER
 from .mfa_handler import (
     encrypt_mfa_secret,
     decrypt_mfa_secret,
@@ -118,13 +118,27 @@ class UserLoginSchema(BaseModel):
 
 
 class UserRegisterSchema(BaseModel):
+    """Self-service sign-up payload.
+
+    `role` and `organization_id` are deliberately not fields: both are assigned
+    by the server. Older clients that still send them are not rejected; pydantic
+    drops unknown fields, so the values are simply ignored.
+    """
+
     name: str
     email: EmailStr
     password: str
-    role: str = "Developer"
-    organization_id: Optional[str] = None
     consent_given: bool = False
     consent_version: Optional[str] = "v1.0"
+
+
+def new_personal_org_id() -> str:
+    """A fresh personal workspace ID for a new user.
+
+    Uses the full 128-bit UUID: tenant isolation is keyed on this value, so a
+    collision would silently merge two users' workspaces.
+    """
+    return f"org-{uuid.uuid4().hex}"
 
 
 class RefreshTokenSchema(BaseModel):
@@ -238,7 +252,10 @@ def register(
     validate_password_complexity(user.password)
 
     user_id = str(uuid.uuid4())
-    org_id = user.organization_id.strip() if user.organization_id else f"org-{uuid.uuid4().hex[:8]}"
+    # Server-assigned identity: never trust a client-chosen role or tenant.
+    # Joining an existing organization will go through invites (later phase).
+    role = ROLE_DEVELOPER
+    org_id = new_personal_org_id()
     hashed_password = get_password_hash(user.password)
 
     new_user = User(
@@ -246,7 +263,7 @@ def register(
         email=normalized_email,
         name=user.name,
         password=hashed_password,
-        role=user.role,
+        role=role,
         organization_id=org_id,
         auth_provider="email",
         consent_given=True,
@@ -256,7 +273,7 @@ def register(
     db.add(new_user)
     db.commit()
 
-    token_data = sign_jwt(user_id, user.role, org_id, normalized_email)
+    token_data = sign_jwt(user_id, role, org_id, normalized_email)
     set_auth_cookies(response, token_data)
 
     log_audit_event(
@@ -264,7 +281,7 @@ def register(
         "register",
         {
             "email": normalized_email,
-            "role": user.role,
+            "role": role,
             "consent_version": user.consent_version or "v1.0",
         },
         organization_id=org_id,
@@ -274,7 +291,7 @@ def register(
         "message": "User created successfully",
         "user_id": user_id,
         "organization_id": org_id,
-        "role": user.role,
+        "role": role,
         "consent_given": True,
     }
 
@@ -764,7 +781,7 @@ async def google_callback(
 
     if not db_user:
         user_id = str(uuid.uuid4())
-        org_id = f"org-{uuid.uuid4().hex[:8]}"
+        org_id = new_personal_org_id()
         db_user = User(
             user_id=user_id,
             email=normalized_email,
@@ -844,7 +861,7 @@ async def github_callback(
 
     if not db_user:
         user_id = str(uuid.uuid4())
-        org_id = f"org-{uuid.uuid4().hex[:8]}"
+        org_id = new_personal_org_id()
         db_user = User(
             user_id=user_id,
             email=normalized_email,
