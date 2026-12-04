@@ -1,12 +1,7 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import {
-  History,
-  Trash2,
-  ExternalLink,
-  FolderGit2,
-} from 'lucide-react';
+import { History, Trash2, ExternalLink, FolderGit2 } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
 import { TimedUndoAction } from '@/components/TimedUndoAction';
 import { BackButton } from '@/components/BackButton';
@@ -19,21 +14,24 @@ export default function HistoryPage() {
   const [repos, setRepos] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [pendingDelete, setPendingDelete] = useState<{ jobId: string; title: string } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{
+    jobId: string;
+    title: string;
+  } | null>(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
+      // Jobs are the page: a failure must show the error, not an empty history.
+      // Repo names only label the rows, so that request may fail quietly.
       const [jobsRes, reposRes] = await Promise.all([
-        fetchApi('/repositories/jobs').catch(() => null),
+        fetchApi('/repositories/jobs'),
         fetchApi('/repositories/').catch(() => null),
       ]);
 
-      if (jobsRes && jobsRes.ok) {
-        const jobsData = await jobsRes.json();
-        setJobs(jobsData.jobs || []);
-      }
+      const jobsData = await jobsRes.json();
+      setJobs(jobsData.jobs || []);
       if (reposRes && reposRes.ok) {
         const reposData = await reposRes.json();
         const repoMap: Record<string, string> = {};
@@ -42,8 +40,8 @@ export default function HistoryPage() {
         });
         setRepos(repoMap);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load analysis history.');
+    } catch {
+      setError('Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -104,7 +102,8 @@ export default function HistoryPage() {
               Analysis History Ledger
             </h1>
             <p className="text-xs sm:text-sm text-textmuted mt-1">
-              Historical ledger of repository reasoning runs with rollback protection.
+              Historical ledger of repository reasoning runs with rollback
+              protection.
             </p>
           </div>
         </div>
@@ -112,7 +111,11 @@ export default function HistoryPage() {
         {loading ? (
           <TableSkeleton rows={5} cols={5} />
         ) : error ? (
-          <ErrorBanner title="Could not load history" message={error} onRetry={fetchData} />
+          <ErrorBanner
+            title="History didn’t load"
+            message={error}
+            onRetry={fetchData}
+          />
         ) : activeJobsList.length === 0 ? (
           <EmptyState
             icon={History}
@@ -126,7 +129,7 @@ export default function HistoryPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-surfaceraised border-b border-bordercolor text-[11px] font-bold uppercase tracking-wider text-textdim font-heading">
+                  <tr className="bg-surfaceraised border-b border-bordercolor text-code-sm font-bold uppercase tracking-wider text-textdim font-heading">
                     <th className="p-4">Repository</th>
                     <th className="p-4 hidden sm:table-cell">Job ID</th>
                     <th className="p-4">Status</th>
@@ -136,14 +139,22 @@ export default function HistoryPage() {
                 </thead>
                 <tbody className="divide-y divide-bordercolor text-xs">
                   {activeJobsList.map((job) => {
-                    const repoName = repos[job.repo_id] || job.project_name || 'Repository';
-                    const isCompleted = job.status?.toUpperCase() === 'COMPLETED';
+                    const repoName =
+                      repos[job.repo_id] || job.project_name || 'Repository';
+                    const isCompleted =
+                      job.status?.toUpperCase() === 'COMPLETED';
 
                     return (
-                      <tr key={job.job_id} className="hover:bg-surfaceraised/50 transition-colors">
+                      <tr
+                        key={job.job_id}
+                        className="hover:bg-surfaceraised/50 transition-colors"
+                      >
                         <td className="p-4 font-semibold text-textmain flex items-center gap-2.5">
-                          <FolderGit2 size={16} className="text-primary shrink-0" />
-                          <span className="truncate max-w-[200px]" title={repoName}>
+                          <FolderGit2
+                            size={16}
+                            className="text-primary shrink-0"
+                          />
+                          <span className="truncate max-w-50" title={repoName}>
                             {repoName}
                           </span>
                         </td>
@@ -152,7 +163,7 @@ export default function HistoryPage() {
                         </td>
                         <td className="p-4">
                           <span
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                            className={`text-code-sm font-bold px-2.5 py-0.5 rounded-full border ${
                               isCompleted
                                 ? 'bg-success/10 text-success border-success/30'
                                 : 'bg-warning/10 text-warning border-warning/30'
@@ -167,7 +178,7 @@ export default function HistoryPage() {
                         <td className="p-4 text-right space-x-2">
                           <Link
                             href={`/dashboard/project/${job.job_id}`}
-                            className="btn-secondary text-[11px] px-3 py-1.5 inline-flex"
+                            className="btn-secondary text-code-sm px-3 py-1.5 inline-flex"
                           >
                             <span>Inspect</span>
                             <ExternalLink size={12} />
@@ -176,7 +187,7 @@ export default function HistoryPage() {
                             onClick={() => initiateDelete(job.job_id, repoName)}
                             type="button"
                             aria-label={`Delete ${repoName} analysis run`}
-                            className="p-1.5 text-textdim hover:text-error hover:bg-error/10 rounded-lg transition-colors inline-flex"
+                            className="inline-flex size-11 items-center justify-center rounded-lg text-textdim transition-colors hover:bg-error/10 hover:text-error lg:size-8"
                           >
                             <Trash2 size={15} />
                           </button>

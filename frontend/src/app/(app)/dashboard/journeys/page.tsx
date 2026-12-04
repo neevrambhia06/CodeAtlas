@@ -26,6 +26,7 @@ import {
   GitBranch,
 } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
+import { nodeTypeColor, tokenColor } from '@/lib/token-color';
 import { BackButton } from '@/components/BackButton';
 import { nodeTypes } from '@/components/graph/CustomNodes';
 import { getLayoutedElements } from '@/lib/graph-layout';
@@ -47,7 +48,8 @@ export default function JourneyExplorer() {
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
   // Slide-over Evidence Panel state
-  const [selectedFinding, setSelectedFinding] = useState<EvidenceFinding | null>(null);
+  const [selectedFinding, setSelectedFinding] =
+    useState<EvidenceFinding | null>(null);
   const [isEvidenceOpen, setIsEvidenceOpen] = useState(false);
 
   const fetchJourneys = useCallback(async () => {
@@ -57,12 +59,17 @@ export default function JourneyExplorer() {
       const jobsRes = await fetchApi('/repositories/jobs');
       const jobsData = await jobsRes.json();
 
-      const activeJobId = typeof window !== 'undefined' ? localStorage.getItem('activeJobId') : null;
+      const activeJobId =
+        typeof window !== 'undefined'
+          ? localStorage.getItem('activeJobId')
+          : null;
       const latestJob = activeJobId
         ? jobsData.jobs.find((j: any) => j.job_id === activeJobId)
         : [...(jobsData.jobs || [])]
             .reverse()
-            .find((j: any) => j.status && j.status.toUpperCase() === 'COMPLETED');
+            .find(
+              (j: any) => j.status && j.status.toUpperCase() === 'COMPLETED'
+            );
 
       if (!latestJob) {
         setLoading(false);
@@ -76,7 +83,9 @@ export default function JourneyExplorer() {
         const data = await res.json();
         setJourneys(data.journeys || []);
       } else {
-        setError('Failed to fetch user journeys from the software reasoning engine.');
+        setError(
+          'Failed to fetch user journeys from the software reasoning engine.'
+        );
       }
     } catch (err: any) {
       setError(err.message || 'An error occurred loading journeys.');
@@ -93,7 +102,11 @@ export default function JourneyExplorer() {
 
   // Transform active journey steps into React Flow nodes & edges
   useEffect(() => {
-    if (!activeJourney || !activeJourney.steps || activeJourney.steps.length === 0) {
+    if (
+      !activeJourney ||
+      !activeJourney.steps ||
+      activeJourney.steps.length === 0
+    ) {
       setNodes([]);
       setEdges([]);
       return;
@@ -109,7 +122,8 @@ export default function JourneyExplorer() {
 
       if (stepType === 'UI' || stepType === 'ENTRY') nodeType = 'frontend';
       else if (stepType === 'API' || stepType === 'ROUTE') nodeType = 'api';
-      else if (stepType === 'DATABASE' || stepType === 'DB') nodeType = 'database';
+      else if (stepType === 'DATABASE' || stepType === 'DB')
+        nodeType = 'database';
 
       flowNodes.push({
         id: nodeId,
@@ -118,9 +132,21 @@ export default function JourneyExplorer() {
         data: {
           label: step.name || step.action || `Step ${idx + 1}: ${stepType}`,
           name: step.name || step.action || `Step ${idx + 1}`,
-          description: step.description || step.snippet_or_description || `Step ${idx + 1} of journey`,
+          description:
+            step.description ||
+            step.snippet_or_description ||
+            `Step ${idx + 1} of journey`,
           confidence: step.confidence || 'HIGH',
-          evidence: step.evidence || (step.reference ? [{ reference: step.reference, snippet_or_description: step.snippet_or_description }] : []),
+          evidence:
+            step.evidence ||
+            (step.reference
+              ? [
+                  {
+                    reference: step.reference,
+                    snippet_or_description: step.snippet_or_description,
+                  },
+                ]
+              : []),
           category: `Step ${idx + 1} (${stepType || 'EXECUTION'})`,
         },
       });
@@ -131,8 +157,11 @@ export default function JourneyExplorer() {
           source: `step-${idx - 1}`,
           target: nodeId,
           animated: true,
-          style: { stroke: '#2563EB', strokeWidth: 2 },
-          markerEnd: { type: MarkerType.ArrowClosed, color: '#2563EB' },
+          style: { stroke: tokenColor('info'), strokeWidth: 2 },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: tokenColor('info'),
+          },
         });
       }
     });
@@ -149,7 +178,8 @@ export default function JourneyExplorer() {
       title: node.data.label as string,
       category: (node.data.category as string) || 'Journey Step',
       confidence: node.data.confidence as string,
-      reasoning_summary: (node.data.description as string) || 'End-to-end traced workflow step.',
+      reasoning_summary:
+        (node.data.description as string) || 'End-to-end traced workflow step.',
       evidence: (node.data.evidence as any[]) || [],
     });
     setIsEvidenceOpen(true);
@@ -164,9 +194,9 @@ export default function JourneyExplorer() {
         return <Component size={14} className="text-primary" />;
       case 'FUNCTION':
       case 'SERVICE':
-        return <Code size={14} className="text-indigo-500" />;
+        return <Code size={14} className="text-cloud" />;
       case 'API':
-        return <Server size={14} className="text-teal-600" />;
+        return <Server size={14} className="text-good" />;
       case 'DATABASE':
         return <Database size={14} className="text-accent" />;
       default:
@@ -175,13 +205,15 @@ export default function JourneyExplorer() {
   };
 
   return (
-    <div className="w-full px-4 md:px-8 py-6 max-w-[1400px] mx-auto space-y-6 flex-1 flex flex-col">
+    <div className="container-page pt-8 pb-20 space-y-6 flex-1 flex flex-col">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <BackButton
             label="Back to Project Overview"
-            href={currentJobId ? `/dashboard/project/${currentJobId}` : '/dashboard'}
+            href={
+              currentJobId ? `/dashboard/project/${currentJobId}` : '/dashboard'
+            }
             className="mb-3"
           />
           <h1 className="text-2xl sm:text-3xl font-bold font-heading text-textmain flex items-center gap-3">
@@ -191,7 +223,8 @@ export default function JourneyExplorer() {
             User Journey Explorer
           </h1>
           <p className="text-xs sm:text-sm text-textmuted mt-1">
-            End-to-end execution flows reconstructed across controllers, services, APIs, and database mutations.
+            End-to-end execution flows reconstructed across controllers,
+            services, APIs, and database mutations.
           </p>
         </div>
 
@@ -200,9 +233,9 @@ export default function JourneyExplorer() {
           <button
             onClick={() => setViewMode('flow')}
             type="button"
-            className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border ${
+            className={`min-h-11 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border ${
               viewMode === 'flow'
-                ? 'bg-primary text-white border-primary shadow-sm'
+                ? 'bg-cloud text-navy-800 border-primary shadow-sm'
                 : 'bg-surface text-textmuted border-bordercolor hover:text-textmain'
             }`}
           >
@@ -212,9 +245,9 @@ export default function JourneyExplorer() {
           <button
             onClick={() => setViewMode('list')}
             type="button"
-            className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border ${
+            className={`min-h-11 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border ${
               viewMode === 'list'
-                ? 'bg-primary text-white border-primary shadow-sm'
+                ? 'bg-cloud text-navy-800 border-primary shadow-sm'
                 : 'bg-surface text-textmuted border-bordercolor hover:text-textmain'
             }`}
           >
@@ -227,14 +260,19 @@ export default function JourneyExplorer() {
       {loading ? (
         <CardSkeleton count={3} />
       ) : error ? (
-        <ErrorBanner title="Could not load journeys" message={error} onRetry={fetchJourneys} />
+        <ErrorBanner
+          title="Could not load journeys"
+          message={error}
+          onRetry={fetchJourneys}
+        />
       ) : journeys.length === 0 ? (
         <EmptyState
           icon={Route}
-          title="No User Journeys Detected"
-          description="CodeAtlas could not reconstruct any end-to-end user workflows from the analyzed repository. Upload or re-analyze the repository to generate journey traces."
-          actionHref="/dashboard/upload"
-          actionLabel="Upload Repository"
+          level={2}
+          title="No user journeys yet"
+          description="Journeys come from a finished scan. If a scan finished and none appear here, its AI review step may not have run; re-scan from the report."
+          actionHref="/dashboard"
+          actionLabel="Back to projects"
         />
       ) : (
         <div className="space-y-6">
@@ -247,14 +285,14 @@ export default function JourneyExplorer() {
                   key={j.journey_id || idx}
                   onClick={() => setSelectedJourneyIndex(idx)}
                   type="button"
-                  className={`px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
+                  className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
                     isSelected
-                      ? 'bg-primary text-white border-primary shadow-sm'
+                      ? 'bg-cloud text-navy-800 border-primary shadow-sm'
                       : 'bg-surface text-textmuted border-bordercolor hover:border-borderstrong hover:text-textmain'
                   }`}
                 >
                   <span>{j.title || j.name || `Journey ${idx + 1}`}</span>
-                  <span className="ml-2 px-1.5 py-0.5 rounded-full text-[10px] bg-black/10 dark:bg-white/10">
+                  <span className="ml-2 px-1.5 py-0.5 rounded-full text-code-sm bg-navy-800/10">
                     {j.steps?.length || 0} steps
                   </span>
                 </button>
@@ -267,10 +305,14 @@ export default function JourneyExplorer() {
             <div className="bg-surface border border-bordercolor rounded-2xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h2 className="text-base font-bold font-heading text-textmain">
-                  {activeJourney.title || activeJourney.name || 'Traced User Workflow'}
+                  {activeJourney.title ||
+                    activeJourney.name ||
+                    'Traced User Workflow'}
                 </h2>
                 <p className="text-xs text-textmuted mt-1 leading-relaxed">
-                  {activeJourney.description || activeJourney.reasoning_summary || 'Sequential trace from entry to data persistence.'}
+                  {activeJourney.description ||
+                    activeJourney.reasoning_summary ||
+                    'Sequential trace from entry to data persistence.'}
                 </p>
               </div>
               <button
@@ -280,8 +322,15 @@ export default function JourneyExplorer() {
                     title: activeJourney.title || activeJourney.name,
                     category: 'End-to-End Journey',
                     confidence: activeJourney.confidence || 'HIGH',
-                    reasoning_summary: activeJourney.description || activeJourney.reasoning_summary,
-                    evidence: activeJourney.evidence || activeJourney.steps?.flatMap((s: any) => s.evidence || []) || [],
+                    reasoning_summary:
+                      activeJourney.description ||
+                      activeJourney.reasoning_summary,
+                    evidence:
+                      activeJourney.evidence ||
+                      activeJourney.steps?.flatMap(
+                        (s: any) => s.evidence || []
+                      ) ||
+                      [],
                   });
                   setIsEvidenceOpen(true);
                 }}
@@ -299,7 +348,7 @@ export default function JourneyExplorer() {
             <div
               role="region"
               aria-label="Interactive Journey Pipeline"
-              className="w-full h-[540px] bg-surface border border-bordercolor rounded-2xl shadow-sm overflow-hidden relative"
+              className="w-full h-135 bg-surface border border-bordercolor rounded-2xl shadow-sm overflow-hidden relative"
             >
               <ReactFlow
                 nodes={nodes}
@@ -313,31 +362,39 @@ export default function JourneyExplorer() {
                 maxZoom={1.5}
                 proOptions={{ hideAttribution: true }}
               >
-                <Background variant={BackgroundVariant.Dots} gap={16} size={1} color="#94A3B8" className="opacity-30" />
+                <Background
+                  variant={BackgroundVariant.Dots}
+                  gap={16}
+                  size={1}
+                  color="var(--color-cloud-muted)"
+                  className="opacity-30"
+                />
                 <Controls className="!bg-surface !border !border-bordercolor !rounded-xl !shadow-sm !overflow-hidden" />
                 <MiniMap
                   nodeStrokeWidth={3}
                   className="!border !border-bordercolor !rounded-xl !shadow-sm"
                   nodeColor={(n) => {
-                    if (n.type === 'frontend') return '#2563EB';
-                    if (n.type === 'api') return '#14B8A6';
-                    if (n.type === 'service') return '#6366F1';
-                    if (n.type === 'database') return '#F59E0B';
-                    return '#94A3B8';
+                    return nodeTypeColor(n.type);
                   }}
                 />
               </ReactFlow>
 
-              <div className="absolute bottom-4 left-4 z-10 bg-surface/90 backdrop-blur-md border border-bordercolor px-3.5 py-1.5 rounded-xl shadow-xs text-[11px] text-textmuted flex items-center gap-2 pointer-events-none">
+              <div className="absolute bottom-4 left-4 z-10 bg-surface/90 backdrop-blur-md border border-bordercolor px-3.5 py-1.5 rounded-xl shadow-xs text-code-sm text-textmuted flex items-center gap-2 pointer-events-none">
                 <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-                <span>Click any step node to inspect backing AST code citations</span>
+                <span>
+                  Click any step node to inspect backing AST code citations
+                </span>
               </div>
             </div>
           ) : (
             /* Mode 2: Step List Accordion */
             <div className="space-y-3">
               {activeJourney?.steps?.map((step: any, idx: number) => {
-                const stepType = (step.step_type || step.type || 'STEP').toUpperCase();
+                const stepType = (
+                  step.step_type ||
+                  step.type ||
+                  'STEP'
+                ).toUpperCase();
                 return (
                   <div
                     key={idx}
@@ -347,8 +404,19 @@ export default function JourneyExplorer() {
                         title: step.name || `Step ${idx + 1}: ${stepType}`,
                         category: `Step ${idx + 1} (${stepType})`,
                         confidence: step.confidence || 'HIGH',
-                        reasoning_summary: step.description || step.snippet_or_description,
-                        evidence: step.evidence || (step.reference ? [{ reference: step.reference, snippet_or_description: step.snippet_or_description }] : []),
+                        reasoning_summary:
+                          step.description || step.snippet_or_description,
+                        evidence:
+                          step.evidence ||
+                          (step.reference
+                            ? [
+                                {
+                                  reference: step.reference,
+                                  snippet_or_description:
+                                    step.snippet_or_description,
+                                },
+                              ]
+                            : []),
                       });
                       setIsEvidenceOpen(true);
                     }}
@@ -360,7 +428,7 @@ export default function JourneyExplorer() {
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                          <span className="text-code-sm font-bold uppercase tracking-wider text-primary">
                             Step {idx + 1}: {stepType}
                           </span>
                         </div>
@@ -368,11 +436,16 @@ export default function JourneyExplorer() {
                           {step.name || step.action || `Step ${idx + 1}`}
                         </h4>
                         {step.description && (
-                          <p className="text-xs text-textmuted line-clamp-1 mt-0.5">{step.description}</p>
+                          <p className="text-xs text-textmuted line-clamp-1 mt-0.5">
+                            {step.description}
+                          </p>
                         )}
                       </div>
                     </div>
-                    <ChevronRight size={16} className="text-textdim group-hover:text-primary transition-colors shrink-0" />
+                    <ChevronRight
+                      size={16}
+                      className="text-textdim group-hover:text-primary transition-colors shrink-0"
+                    />
                   </div>
                 );
               })}

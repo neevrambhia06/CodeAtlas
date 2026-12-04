@@ -1,4 +1,5 @@
 'use client';
+import { brandColors } from '@/lib/brand-colors';
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
@@ -13,6 +14,7 @@ import { fetchApi } from '@/lib/api';
 import { BackButton } from '@/components/BackButton';
 import { sanitizeCsvField } from '@/lib/sanitize';
 import { CardSkeleton } from '@/components/ui/SkeletonLoaders';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 
 export default function ReportsPage() {
@@ -37,7 +39,9 @@ export default function ReportsPage() {
           ? data.jobs?.find((j: any) => j.job_id === activeJobId)
           : [...(data.jobs || [])]
               .reverse()
-              .find((j: any) => j.status && j.status.toUpperCase() === 'COMPLETED');
+              .find(
+                (j: any) => j.status && j.status.toUpperCase() === 'COMPLETED'
+              );
 
         if (completed) {
           const jobId = completed.job_id;
@@ -48,8 +52,10 @@ export default function ReportsPage() {
           ]);
 
           const findings = {
-            capabilities: capRes && capRes.ok ? (await capRes.json()).capabilities : [],
-            journeys: jourRes && jourRes.ok ? (await jourRes.json()).journeys : [],
+            capabilities:
+              capRes && capRes.ok ? (await capRes.json()).capabilities : [],
+            journeys:
+              jourRes && jourRes.ok ? (await jourRes.json()).journeys : [],
             gaps: gapRes && gapRes.ok ? (await gapRes.json()).logic_gaps : [],
           };
 
@@ -71,9 +77,15 @@ export default function ReportsPage() {
     setIsGenerating(true);
     try {
       // 1. Try secure authenticated backend streaming first
-      if (latestJob && (report.type === 'MD' || report.type === 'HTML' || report.type === 'CSV')) {
+      if (
+        latestJob &&
+        (report.type === 'MD' ||
+          report.type === 'HTML' ||
+          report.type === 'CSV')
+      ) {
         try {
-          const fmt = report.type === 'MD' ? 'markdown' : report.type.toLowerCase();
+          const fmt =
+            report.type === 'MD' ? 'markdown' : report.type.toLowerCase();
           const exportRes = await fetchApi('/reports/export', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -110,10 +122,10 @@ export default function ReportsPage() {
         const pageWidth = doc.internal.pageSize.width;
 
         // Premium Header Band
-        doc.setFillColor(37, 99, 235); // primary #2563EB
+        doc.setFillColor(brandColors.navy800);
         doc.rect(0, 0, pageWidth, 40, 'F');
 
-        doc.setTextColor(255, 255, 255);
+        doc.setTextColor(brandColors.cloud);
         doc.setFontSize(20);
         doc.setFont('helvetica', 'bold');
         doc.text('CODEATLAS ARCHITECTURE BLUEPRINT', 14, 22);
@@ -126,7 +138,10 @@ export default function ReportsPage() {
         doc.setTextColor(51, 65, 85);
         doc.setFontSize(9);
         const dateStr = new Date().toISOString().split('T')[0];
-        const projectName = latestJob?.project_name || latestJob?.repo_id || 'CodeAtlas Workspace';
+        const projectName =
+          latestJob?.project_name ||
+          latestJob?.repo_id ||
+          'CodeAtlas Workspace';
         doc.text(`Project: ${projectName}`, 14, 50);
         doc.text(`Generated: ${dateStr}`, 14, 56);
         doc.text(`Status: Verified AST Findings`, 14, 62);
@@ -146,10 +161,16 @@ export default function ReportsPage() {
 
           autoTable(doc, {
             startY: 80,
-            head: [['Capability Name', 'Confidence', 'AST Citations', 'Summary']],
+            head: [
+              ['Capability Name', 'Confidence', 'AST Citations', 'Summary'],
+            ],
             body: tableData,
             theme: 'grid',
-            headStyles: { fillColor: [37, 99, 235], textColor: [255, 255, 255], fontStyle: 'bold' },
+            headStyles: {
+              fillColor: [37, 99, 235],
+              textColor: [255, 255, 255],
+              fontStyle: 'bold',
+            },
             styles: { fontSize: 8, cellPadding: 3 },
           });
         }
@@ -169,7 +190,10 @@ export default function ReportsPage() {
         const link = document.createElement('a');
         const url = URL.createObjectURL(blob);
         link.setAttribute('href', url);
-        link.setAttribute('download', `${report.title.replace(/\s+/g, '_')}.csv`);
+        link.setAttribute(
+          'download',
+          `${report.title.replace(/\s+/g, '_')}.csv`
+        );
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -216,7 +240,9 @@ export default function ReportsPage() {
     <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 w-full animate-fade-in flex-1">
       <BackButton
         label="Back to Project Overview"
-        href={latestJob ? `/dashboard/project/${latestJob.job_id}` : '/dashboard'}
+        href={
+          latestJob ? `/dashboard/project/${latestJob.job_id}` : '/dashboard'
+        }
       />
 
       {/* Header */}
@@ -228,54 +254,76 @@ export default function ReportsPage() {
           Reports & Deliverable Exports
         </h1>
         <p className="text-xs sm:text-sm text-textmuted mt-1">
-          Generate production-ready compliance dossiers, architecture blueprints, and logic gap summaries.
+          Generate production-ready compliance dossiers, architecture
+          blueprints, and logic gap summaries.
         </p>
       </div>
 
       {loading ? (
         <CardSkeleton count={4} />
       ) : error ? (
-        <ErrorBanner title="Could not load reports" message={error} onRetry={fetchJobData} />
+        <ErrorBanner
+          title="Could not load reports"
+          message={error}
+          onRetry={fetchJobData}
+        />
       ) : (
         <div className="space-y-6">
-          {!latestJob && (
-            <div className="p-5 bg-accentlight border border-accent/30 rounded-2xl text-accent text-xs font-medium">
-              No completed analysis found. Generated reports will be empty until an analysis completes.
+          {!latestJob ? (
+            <EmptyState
+              icon={FileText}
+              level={2}
+              title="No finished scan yet"
+              description="Exports are built from a finished scan. Add a project and run one; its reports will be here."
+              actionHref="/dashboard/new"
+              actionLabel="Add project"
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {reportCards.map((report, idx) => (
+                <div
+                  key={idx}
+                  className="card-premium relative p-6 flex flex-col justify-between space-y-5 group has-[button:focus-visible]:outline-solid has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-lime"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="w-10 h-10 rounded-xl bg-primarylight text-primary flex items-center justify-center border border-primary/20 group-hover:scale-105 transition-transform">
+                        <report.icon size={20} />
+                      </div>
+                      <span className="text-code-sm font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-surfaceraised text-textmuted border border-bordercolor">
+                        {report.badge}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h2 className="text-base font-bold font-heading text-textmain group-hover:text-primary transition-colors">
+                        {report.title}
+                      </h2>
+                      <p className="text-xs text-textmuted mt-1 leading-relaxed">
+                        {report.desc}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* The button's ::after covers the whole card, so the card is one click target. */}
+                  <button
+                    type="button"
+                    onClick={() => handleDownload(report)}
+                    disabled={isGenerating}
+                    aria-label={`Download ${report.title}`}
+                    className="pt-3 border-t border-bordercolor flex min-h-11 items-center justify-between text-xs font-semibold text-primary outline-none after:absolute after:inset-0 after:rounded-card after:content-[''] disabled:cursor-wait disabled:opacity-60"
+                  >
+                    <span>{isGenerating ? 'Generating…' : 'Download'}</span>
+                    <Download
+                      size={14}
+                      aria-hidden
+                      className="group-hover:translate-y-0.5 transition-transform"
+                    />
+                  </button>
+                </div>
+              ))}
             </div>
           )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {reportCards.map((report, idx) => (
-              <div
-                key={idx}
-                onClick={() => handleDownload(report)}
-                className="card-premium p-6 flex flex-col justify-between space-y-5 cursor-pointer group transition-all"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-primarylight text-primary flex items-center justify-center border border-primary/20 group-hover:scale-105 transition-transform">
-                      <report.icon size={20} />
-                    </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-surfaceraised text-textmuted border border-bordercolor">
-                      {report.badge}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-base font-bold font-heading text-textmain group-hover:text-primary transition-colors">
-                      {report.title}
-                    </h3>
-                    <p className="text-xs text-textmuted mt-1 leading-relaxed">{report.desc}</p>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-bordercolor flex items-center justify-between text-xs font-semibold text-primary">
-                  <span>{isGenerating ? 'Generating…' : 'Download Deliverable'}</span>
-                  <Download size={14} className="group-hover:translate-y-0.5 transition-transform" />
-                </div>
-              </div>
-            ))}
-          </div>
 
           <div className="pt-4 flex justify-start">
             <Link

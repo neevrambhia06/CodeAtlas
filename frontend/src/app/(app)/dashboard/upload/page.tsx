@@ -1,244 +1,257 @@
 'use client';
-import { useState, useEffect, Suspense } from 'react';
+
+import { Suspense, useState, type DragEvent, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  FolderArchive,
-  GitBranch,
-  ArrowRight,
-  CheckCircle2,
-  Sparkles,
-} from 'lucide-react';
-import { fetchApi } from '@/lib/api';
-import { SplitButton } from '@/components/SplitButton';
+import { CheckCircle2, FolderArchive, GitBranch } from 'lucide-react';
 import { BackButton } from '@/components/BackButton';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
+import { Input } from '@/components/ui/Input';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { ApiError, fetchApi } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { scanHref } from '@/lib/scans';
+
+type Source = 'zip' | 'git';
+
+const MB = 1024 * 1024;
+/** repositories/routes.py rejects compressed archives over 500 MB. */
+const MAX_ZIP_MB = 500;
+
+function uploadError(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === 413)
+      return `That ZIP is over ${MAX_ZIP_MB} MB. Remove build output and dependencies (node_modules, dist), then try again.`;
+    if (err.status === 429)
+      return 'You’ve started several scans in the last minute. Wait a moment, then try again.';
+    if (err.status === 403)
+      return 'Your role can view reports but can’t start scans. Ask an owner to run it.';
+    if (/clone/i.test(err.detail ?? ''))
+      return 'Couldn’t fetch that repository. Check that it exists and is public, or upload a ZIP.';
+    if (err.detail) return err.detail;
+  }
+  return 'The upload didn’t go through. Check your connection and try again.';
+}
 
 function UploadContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [tab, setTab] = useState<'zip' | 'git'>('zip');
+  const initial = searchParams.get('tab');
+  const [source, setSource] = useState<Source>(
+    initial === 'git' ? 'git' : 'zip'
+  );
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState('');
   const [projectName, setProjectName] = useState('');
   const [error, setError] = useState('');
+  const [fieldError, setFieldError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
-  useEffect(() => {
-    const tabParam = searchParams.get('tab');
-    if (tabParam === 'git' || tabParam === 'zip') {
-      setTab(tabParam);
+  const pickFile = (f: File | null | undefined) => {
+    setFieldError('');
+    if (!f) return;
+    if (!f.name.toLowerCase().endsWith('.zip')) {
+      setFieldError('Choose a .zip file.');
+      return;
     }
-  }, [searchParams]);
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const droppedFile = e.dataTransfer.files[0];
-      if (droppedFile.name.endsWith('.zip')) {
-        setFile(droppedFile);
-        setError('');
-      } else {
-        setError('Please drop a valid .zip repository archive.');
-      }
+    if (f.size > MAX_ZIP_MB * MB) {
+      setFieldError(
+        `That ZIP is over ${MAX_ZIP_MB} MB. Remove build output and dependencies, then zip it again.`
+      );
+      return;
     }
+    setFile(f);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    pickFile(e.dataTransfer.files[0]);
+  };
+
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-
-    if (tab === 'zip' && !file) {
-      setError('Please select or drop a ZIP repository archive.');
-      return;
-    }
-    if (tab === 'git' && !url) {
-      setError('Please enter a Git repository URL (e.g. https://github.com/org/repo).');
-      return;
-    }
+    if (source === 'zip' && !file)
+      return setFieldError('Choose a ZIP of your repository first.');
+    if (source === 'git' && !url.trim())
+      return setFieldError(
+        'Paste the repository’s URL, like https://github.com/org/repo.'
+      );
 
     setLoading(true);
-    const formData = new FormData();
-    formData.append('analysis_type', 'full');
-    if (projectName) formData.append('project_name', projectName);
-
-    if (tab === 'zip' && file) {
-      formData.append('file', file);
-    } else if (tab === 'git') {
-      formData.append('repository_url', url);
-    }
+    const form = new FormData();
+    form.append('analysis_type', 'full');
+    if (projectName.trim()) form.append('project_name', projectName.trim());
+    if (source === 'zip' && file) form.append('file', file);
+    else form.append('repository_url', url.trim());
 
     try {
       const res = await fetchApi('/repositories/upload', {
         method: 'POST',
-        body: formData,
+        body: form,
+        timeoutMs: 300_000,
       });
-
-      if (!res.ok) {
-        const data = await res.json();
-        const errorMessage = data.error?.message || data.detail || 'Upload failed';
-        throw new Error(errorMessage);
-      }
-
       const data = await res.json();
-      router.push(`/dashboard/upload/progress/${data.job_id}`);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred during repository ingestion.');
-    } finally {
+      router.push(scanHref(data.job_id));
+    } catch (err) {
+      setError(uploadError(err));
       setLoading(false);
     }
   };
 
   return (
-    <div className="p-6 md:p-10 w-full max-w-3xl mx-auto space-y-8 animate-fade-in">
-      <BackButton label="Back to Dashboard" href="/dashboard" />
+    <div className="container-page flex max-w-3xl flex-col gap-8 pt-8 pb-20 sm:pt-10">
+      <BackButton label="Back to projects" href="/dashboard" />
 
-      {/* Header */}
-      <div className="text-center space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primarylight text-primary text-xs font-semibold">
-          <Sparkles size={14} />
-          <span>Automated Repository Ingestion</span>
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-bold font-heading text-textmain">
-          Upload Repository
+      <header>
+        <h1 className="font-display text-display-md font-bold text-cloud">
+          Upload a repository
         </h1>
-        <p className="text-sm text-textmuted max-w-md mx-auto">
-          Upload a ZIP archive or connect a remote Git repository to begin automated multi-language AST extraction.
+        <p className="mt-2 max-w-prose font-mono text-body-md text-cloud-muted">
+          For code that isn’t on GitHub: upload a ZIP of the repository, or
+          paste a Git URL. The code is deleted when the scan finishes.
         </p>
+      </header>
 
-        <div className="pt-4 flex justify-center">
-          <SplitButton activeTab={tab} onSelect={(selectedTab) => setTab(selectedTab)} />
-        </div>
-      </div>
+      <Card padding="lg" className="flex flex-col gap-6">
+        <SegmentedControl<Source>
+          label="Source"
+          value={source}
+          onChange={(s) => {
+            setSource(s);
+            setFieldError('');
+          }}
+          options={[
+            { value: 'zip', label: 'ZIP file' },
+            { value: 'git', label: 'Git URL' },
+          ]}
+        />
 
-      {/* Upload Form Card */}
-      <div className="card-premium p-6 md:p-10 space-y-6">
-        {error && <ErrorBanner message={error} />}
+        {error && <ErrorBanner title="The scan didn’t start" message={error} />}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-textmuted mb-2 font-heading">
-              Project Name (Optional)
-            </label>
-            <input
-              type="text"
-              value={projectName}
-              onChange={(e) => setProjectName(e.target.value)}
-              placeholder="e.g., Core Payment Gateway"
-              className="w-full px-4 py-2.5 rounded-xl border border-bordercolor bg-surface focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 text-sm text-textmain outline-none transition-colors"
-              disabled={loading}
-            />
-          </div>
-
-          {tab === 'zip' ? (
-            <div
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              className={`border-2 border-dashed rounded-2xl p-10 md:p-14 text-center transition-all ${
-                isDragging
-                  ? 'border-primary bg-primarylight/40 scale-101'
-                  : file
-                  ? 'border-success/50 bg-success/5'
-                  : 'border-bordercolor hover:border-primary/50 bg-surfaceraised/40'
-              }`}
-            >
+        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+          {source === 'zip' ? (
+            <div className="flex flex-col gap-2">
+              {/* The input stays focusable (sr-only, not display:none) so keyboard users can open the file picker. */}
               <input
+                id="zip-file"
                 type="file"
-                accept=".zip"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
-                className="hidden"
-                id="file-upload"
+                accept=".zip,application/zip"
+                className="peer sr-only"
                 disabled={loading}
+                aria-describedby={
+                  fieldError ? 'zip-file-error' : 'zip-file-hint'
+                }
+                aria-invalid={fieldError ? true : undefined}
+                onChange={(e) => pickFile(e.target.files?.[0])}
               />
-              <label htmlFor="file-upload" className="cursor-pointer block space-y-3">
-                <div
-                  className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto text-xl border transition-colors shadow-xs ${
-                    file
-                      ? 'bg-success/10 text-success border-success/30'
-                      : 'bg-surface text-primary border-bordercolor'
-                  }`}
+              <label
+                htmlFor="zip-file"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={onDrop}
+                className={cn(
+                  'flex cursor-pointer flex-col items-center gap-3 rounded-card border border-dashed px-6 py-10 text-center',
+                  'transition-colors duration-100 ease-out ui-hover:bg-navy-600',
+                  'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime',
+                  dragging
+                    ? 'border-lime bg-navy-600'
+                    : file
+                      ? 'border-good/60 bg-good-tint'
+                      : 'border-navy-500 bg-navy-900',
+                  fieldError && 'border-critical'
+                )}
+              >
+                <span className="flex size-12 items-center justify-center rounded-full border border-navy-500 bg-navy-700">
+                  {file ? (
+                    <CheckCircle2 size={22} aria-hidden className="text-good" />
+                  ) : (
+                    <FolderArchive
+                      size={22}
+                      aria-hidden
+                      className="text-cloud-muted"
+                    />
+                  )}
+                </span>
+                <span className="font-mono text-body-md text-cloud [overflow-wrap:anywhere]">
+                  {file ? file.name : 'Choose a ZIP, or drop it here'}
+                </span>
+                <span
+                  id="zip-file-hint"
+                  className="font-mono text-body-sm text-cloud-muted"
                 >
-                  {file ? <CheckCircle2 size={24} /> : <FolderArchive size={24} />}
-                </div>
-
-                <div>
-                  <div className="text-sm font-bold font-heading text-textmain">
-                    {file ? file.name : 'Drag and drop your repository .zip here'}
-                  </div>
-                  <div className="text-xs text-textmuted mt-1">
-                    {file
-                      ? `${(file.size / (1024 * 1024)).toFixed(2)} MB • Ready for reasoning`
-                      : 'or click to browse from your computer'}
-                  </div>
-                </div>
-
-                <div className="text-[11px] text-textdim font-mono">
-                  Supported: TypeScript, JavaScript, Python, Go, Java, Rust (Max 2GB)
-                </div>
+                  {file
+                    ? `${(file.size / MB).toFixed(1)} MB. Choose again to replace it.`
+                    : `Up to ${MAX_ZIP_MB} MB. Leave out node_modules and build output.`}
+                </span>
               </label>
+              {fieldError && (
+                <p
+                  id="zip-file-error"
+                  role="alert"
+                  className="font-mono text-body-sm text-critical"
+                >
+                  {fieldError}
+                </p>
+              )}
             </div>
           ) : (
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-textmuted mb-2 font-heading">
-                  Git Repository URL
-                </label>
-                <div className="relative">
-                  <GitBranch size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-textdim" />
-                  <input
-                    type="url"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    placeholder="https://github.com/organization/repository"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-bordercolor bg-surface focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 text-sm text-textmain outline-none transition-colors"
-                    disabled={loading}
-                  />
-                </div>
-                <p className="text-[11px] text-textdim mt-1.5">
-                  Public and authenticated private repositories supported.
-                </p>
-              </div>
-            </div>
+            <Input
+              label="Repository URL"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="https://github.com/org/repository"
+              leadingIcon={<GitBranch size={16} aria-hidden />}
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setFieldError('');
+              }}
+              error={fieldError || undefined}
+              hint="Public repositories. For private GitHub repos, connect GitHub on the Add project page."
+              disabled={loading}
+            />
           )}
 
-          <button
-            type="submit"
+          <Input
+            label="Project name (optional)"
+            placeholder="e.g. Payments API"
+            value={projectName}
+            onChange={(e) => setProjectName(e.target.value)}
+            hint="Shown in your project list. Defaults to the file or repository name."
             disabled={loading}
-            className="btn-primary w-full py-3 text-sm rounded-xl shadow-md"
-          >
-            {loading ? (
-              <span className="flex items-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                <span>Dispatching Analysis Job…</span>
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <span>Start Reasoning Analysis</span>
-                <ArrowRight size={16} />
-              </span>
-            )}
-          </button>
+          />
+
+          <Button type="submit" size="lg" fullWidth loading={loading}>
+            {loading
+              ? source === 'zip'
+                ? 'Uploading…'
+                : 'Fetching the repository…'
+              : 'Start scan'}
+          </Button>
         </form>
-      </div>
+      </Card>
     </div>
   );
 }
 
 export default function UploadPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm text-textmuted">Loading upload interface…</div>}>
+    <Suspense
+      fallback={
+        <div className="container-page pt-10" aria-busy="true">
+          <span className="sr-only">Loading…</span>
+        </div>
+      }
+    >
       <UploadContent />
     </Suspense>
   );

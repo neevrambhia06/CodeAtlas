@@ -12,24 +12,22 @@ import {
   Edge,
   MarkerType,
 } from '@xyflow/react';
-import {
-  Network,
-  ArrowDownUp,
-  ArrowLeftRight,
-  Filter,
-} from 'lucide-react';
+import { Network, ArrowDownUp, ArrowLeftRight, Filter } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
+import { nodeTypeColor, tokenColor } from '@/lib/token-color';
 import { BackButton } from '@/components/BackButton';
 import { nodeTypes } from '@/components/graph/CustomNodes';
 import { getLayoutedElements } from '@/lib/graph-layout';
 import EvidencePanel, { EvidenceFinding } from '@/components/EvidencePanel';
 import { GraphSkeleton } from '@/components/ui/SkeletonLoaders';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 
 export default function ArchitectureGraphPage() {
   const [job, setJob] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [noScans, setNoScans] = useState(false);
   const [direction, setDirection] = useState<'TB' | 'LR'>('TB');
   const [filterType, setFilterType] = useState<string>('ALL');
 
@@ -38,7 +36,8 @@ export default function ArchitectureGraphPage() {
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
   // Slide-over Evidence Panel state
-  const [selectedFinding, setSelectedFinding] = useState<EvidenceFinding | null>(null);
+  const [selectedFinding, setSelectedFinding] =
+    useState<EvidenceFinding | null>(null);
   const [isEvidenceOpen, setIsEvidenceOpen] = useState(false);
 
   // Hover state for edge highlighting
@@ -47,22 +46,30 @@ export default function ArchitectureGraphPage() {
   const fetchJob = useCallback(async () => {
     setLoading(true);
     setError('');
+    setNoScans(false);
     try {
       const jobsRes = await fetchApi('/repositories/jobs');
       const jobsData = await jobsRes.json();
 
-      const activeJobId = typeof window !== 'undefined' ? localStorage.getItem('activeJobId') : null;
+      const activeJobId =
+        typeof window !== 'undefined'
+          ? localStorage.getItem('activeJobId')
+          : null;
       let targetJobId = activeJobId;
 
       if (!targetJobId && jobsData.jobs && jobsData.jobs.length > 0) {
         const completedJobs = [...jobsData.jobs]
           .reverse()
-          .filter((j: any) => j.status && j.status.toUpperCase() === 'COMPLETED');
+          .filter(
+            (j: any) => j.status && j.status.toUpperCase() === 'COMPLETED'
+          );
         if (completedJobs.length > 0) targetJobId = completedJobs[0].job_id;
       }
 
       if (targetJobId) {
-        const jobDetailRes = await fetchApi(`/repositories/jobs/${targetJobId}`);
+        const jobDetailRes = await fetchApi(
+          `/repositories/jobs/${targetJobId}`
+        );
         if (jobDetailRes.ok) {
           const jobData = await jobDetailRes.json();
           setJob(jobData);
@@ -70,7 +77,7 @@ export default function ArchitectureGraphPage() {
           setError('Could not load repository analysis data.');
         }
       } else {
-        setError('No analyzed repositories found. Please upload a repository first.');
+        setNoScans(true);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to fetch architecture knowledge graph.');
@@ -91,7 +98,8 @@ export default function ArchitectureGraphPage() {
     const initialEdges: Edge[] = [];
 
     // 1. Frontend Node
-    const uiEv = job.findings?.journeys?.flatMap((j: any) => j.evidence || []) || [];
+    const uiEv =
+      job.findings?.journeys?.flatMap((j: any) => j.evidence || []) || [];
     initialNodes.push({
       id: 'node-frontend',
       type: 'frontend',
@@ -100,7 +108,16 @@ export default function ArchitectureGraphPage() {
         label: `${job.project_name || 'CodeAtlas'} Web UI`,
         name: 'Client App & Pages',
         description: 'Next.js App Router, React Components & Client State',
-        evidence: uiEv.length > 0 ? uiEv.slice(0, 8) : [{ reference: 'frontend/src/app/page.tsx', line_start: 1, line_end: 120 }],
+        evidence:
+          uiEv.length > 0
+            ? uiEv.slice(0, 8)
+            : [
+                {
+                  reference: 'frontend/src/app/page.tsx',
+                  line_start: 1,
+                  line_end: 120,
+                },
+              ],
         category: 'Frontend Tier',
         confidence: 'HIGH',
       },
@@ -109,7 +126,11 @@ export default function ArchitectureGraphPage() {
     // 2. API Node
     const apiEv: any[] = [];
     job.metadata?.api_routes?.forEach((r: any) => {
-      apiEv.push({ reference: `${r.method} ${r.path}`, line_start: 1, line_end: 45 });
+      apiEv.push({
+        reference: `${r.method} ${r.path}`,
+        line_start: 1,
+        line_end: 45,
+      });
     });
     initialNodes.push({
       id: 'node-api',
@@ -120,7 +141,10 @@ export default function ArchitectureGraphPage() {
         name: 'API Endpoints & Controllers',
         description: 'REST routes, JWT auth guards, and request validators',
         method: `${job.metadata?.api_routes?.length ?? 9} Endpoints`,
-        evidence: apiEv.length > 0 ? apiEv.slice(0, 8) : [{ reference: 'backend/main.py', line_start: 1, line_end: 80 }],
+        evidence:
+          apiEv.length > 0
+            ? apiEv.slice(0, 8)
+            : [{ reference: 'backend/main.py', line_start: 1, line_end: 80 }],
         category: 'API Gateway',
         confidence: 'HIGH',
       },
@@ -132,20 +156,26 @@ export default function ArchitectureGraphPage() {
       source: 'node-frontend',
       target: 'node-api',
       animated: true,
-      style: { stroke: '#2563EB', strokeWidth: 2 },
-      markerEnd: { type: MarkerType.ArrowClosed, color: '#2563EB' },
+      style: { stroke: tokenColor('info'), strokeWidth: 2 },
+      markerEnd: { type: MarkerType.ArrowClosed, color: tokenColor('info') },
     });
 
     // 3. Domain Service Nodes (from capabilities)
     const capabilities = (job.findings?.capabilities || []).filter(
-      (c: any) => c.status !== 'INSUFFICIENT_EVIDENCE' && c.status !== 'Insufficient-Evidence'
+      (c: any) =>
+        c.status !== 'INSUFFICIENT_EVIDENCE' &&
+        c.status !== 'Insufficient-Evidence'
     );
 
     const serviceNodes = capabilities.slice(0, 4);
     if (serviceNodes.length > 0) {
       serviceNodes.forEach((cap: any, index: number) => {
         const nodeId = `node-service-${index}`;
-        const capName = cap.name || (cap.category ? cap.category.replace('Capability: ', '') : `Service ${index + 1}`);
+        const capName =
+          cap.name ||
+          (cap.category
+            ? cap.category.replace('Capability: ', '')
+            : `Service ${index + 1}`);
         initialNodes.push({
           id: nodeId,
           type: 'service',
@@ -153,7 +183,10 @@ export default function ArchitectureGraphPage() {
           data: {
             label: capName,
             name: capName,
-            description: cap.description || cap.reasoning_summary || 'Core domain logic module',
+            description:
+              cap.description ||
+              cap.reasoning_summary ||
+              'Core domain logic module',
             confidence: cap.confidence || 'HIGH',
             evidence: cap.evidence || [],
             category: 'Domain Service',
@@ -166,8 +199,11 @@ export default function ArchitectureGraphPage() {
           source: 'node-api',
           target: nodeId,
           animated: true,
-          style: { stroke: '#14B8A6', strokeWidth: 2 },
-          markerEnd: { type: MarkerType.ArrowClosed, color: '#14B8A6' },
+          style: { stroke: tokenColor('good'), strokeWidth: 2 },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: tokenColor('good'),
+          },
         });
 
         // Edge: Service -> Database
@@ -176,8 +212,11 @@ export default function ArchitectureGraphPage() {
           source: nodeId,
           target: 'node-database',
           animated: false,
-          style: { stroke: '#F59E0B', strokeWidth: 2 },
-          markerEnd: { type: MarkerType.ArrowClosed, color: '#F59E0B' },
+          style: { stroke: tokenColor('warning'), strokeWidth: 2 },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: tokenColor('warning'),
+          },
         });
       });
     } else {
@@ -189,9 +228,16 @@ export default function ArchitectureGraphPage() {
         data: {
           label: 'Domain Logic Service',
           name: 'Core Application Service',
-          description: 'Business rules, reasoning pipelines, and worker processes',
+          description:
+            'Business rules, reasoning pipelines, and worker processes',
           confidence: 'HIGH',
-          evidence: [{ reference: 'backend/services/reasoning.py', line_start: 1, line_end: 150 }],
+          evidence: [
+            {
+              reference: 'backend/services/reasoning.py',
+              line_start: 1,
+              line_end: 150,
+            },
+          ],
           category: 'Domain Service',
         },
       });
@@ -200,23 +246,30 @@ export default function ArchitectureGraphPage() {
         source: 'node-api',
         target: 'node-service-default',
         animated: true,
-        style: { stroke: '#6366F1', strokeWidth: 2 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#6366F1' },
+        style: { stroke: tokenColor('cloud'), strokeWidth: 2 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: tokenColor('cloud') },
       });
       initialEdges.push({
         id: 'edge-service-db-def',
         source: 'node-service-default',
         target: 'node-database',
         animated: false,
-        style: { stroke: '#F59E0B', strokeWidth: 2 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#F59E0B' },
+        style: { stroke: tokenColor('warning'), strokeWidth: 2 },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: tokenColor('warning'),
+        },
       });
     }
 
     // 4. Database Node
     const dbEv = (job.findings?.capabilities || []).flatMap((c: any) =>
-      (c.evidence || []).filter((e: any) =>
-        e.reference && (e.reference.includes('model') || e.reference.includes('schema') || e.reference.includes('db'))
+      (c.evidence || []).filter(
+        (e: any) =>
+          e.reference &&
+          (e.reference.includes('model') ||
+            e.reference.includes('schema') ||
+            e.reference.includes('db'))
       )
     );
     initialNodes.push({
@@ -227,7 +280,16 @@ export default function ArchitectureGraphPage() {
         label: 'PostgreSQL Relational Storage',
         name: 'Database Models & Tables',
         description: 'Postgres tables, constraints, foreign keys, and indexes',
-        evidence: dbEv.length > 0 ? dbEv.slice(0, 8) : [{ reference: 'backend/models/database.py', line_start: 1, line_end: 100 }],
+        evidence:
+          dbEv.length > 0
+            ? dbEv.slice(0, 8)
+            : [
+                {
+                  reference: 'backend/models/database.py',
+                  line_start: 1,
+                  line_end: 100,
+                },
+              ],
         category: 'Data Layer',
         confidence: 'HIGH',
       },
@@ -245,7 +307,9 @@ export default function ArchitectureGraphPage() {
       title: node.data.label as string,
       category: (node.data.category as string) || 'Architecture Component',
       confidence: node.data.confidence as string,
-      reasoning_summary: (node.data.description as string) || 'Extracted via AST parsing and semantic dependency graph.',
+      reasoning_summary:
+        (node.data.description as string) ||
+        'Extracted via AST parsing and semantic dependency graph.',
       evidence: (node.data.evidence as any[]) || [],
     });
     setIsEvidenceOpen(true);
@@ -261,7 +325,8 @@ export default function ArchitectureGraphPage() {
   const highlightedEdges = useMemo(() => {
     if (!hoveredNodeId) return edges;
     return edges.map((e) => {
-      const isConnected = e.source === hoveredNodeId || e.target === hoveredNodeId;
+      const isConnected =
+        e.source === hoveredNodeId || e.target === hoveredNodeId;
       return {
         ...e,
         animated: isConnected,
@@ -279,13 +344,15 @@ export default function ArchitectureGraphPage() {
   };
 
   return (
-    <div className="w-full px-4 md:px-8 py-6 max-w-[1400px] mx-auto space-y-6 flex-1 flex flex-col">
+    <div className="container-page pt-8 pb-20 space-y-6 flex-1 flex flex-col">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <BackButton
             label="Back to Project Overview"
-            href={job?.job_id ? `/dashboard/project/${job.job_id}` : '/dashboard'}
+            href={
+              job?.job_id ? `/dashboard/project/${job.job_id}` : '/dashboard'
+            }
             className="mb-3"
           />
           <h1 className="text-2xl sm:text-3xl font-bold font-heading text-textmain flex items-center gap-3">
@@ -295,7 +362,8 @@ export default function ArchitectureGraphPage() {
             Architecture Map
           </h1>
           <p className="text-xs sm:text-sm text-textmuted mt-1">
-            Topological software reasoning graph derived from multi-language ASTs and dependency contracts.
+            Topological software reasoning graph derived from multi-language
+            ASTs and dependency contracts.
           </p>
         </div>
 
@@ -307,7 +375,11 @@ export default function ArchitectureGraphPage() {
             className="btn-secondary text-xs px-3 py-2 rounded-xl"
             title={`Switch to ${direction === 'TB' ? 'Horizontal' : 'Vertical'} Layout`}
           >
-            {direction === 'TB' ? <ArrowLeftRight size={14} /> : <ArrowDownUp size={14} />}
+            {direction === 'TB' ? (
+              <ArrowLeftRight size={14} />
+            ) : (
+              <ArrowDownUp size={14} />
+            )}
             <span>{direction === 'TB' ? 'Horizontal' : 'Vertical'}</span>
           </button>
 
@@ -317,7 +389,7 @@ export default function ArchitectureGraphPage() {
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className="bg-transparent text-textmain font-semibold outline-none cursor-pointer"
+              className="min-h-11 lg:min-h-8 bg-transparent text-textmain font-semibold cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
               aria-label="Filter architecture tier"
             >
               <option value="ALL">All Tiers</option>
@@ -334,12 +406,26 @@ export default function ArchitectureGraphPage() {
       {loading ? (
         <GraphSkeleton />
       ) : error ? (
-        <ErrorBanner title="Architecture Unavailable" message={error} onRetry={fetchJob} className="my-8" />
+        <ErrorBanner
+          title="Architecture Unavailable"
+          message={error}
+          onRetry={fetchJob}
+          className="my-8"
+        />
+      ) : noScans ? (
+        <EmptyState
+          icon={Network}
+          level={2}
+          title="No finished scan yet"
+          description="The architecture map is drawn from a finished scan. Add a project and run one."
+          actionHref="/dashboard/new"
+          actionLabel="Add project"
+        />
       ) : (
         <div
           role="region"
           aria-label="Interactive Architecture Diagram"
-          className="w-full h-[640px] bg-surface border border-bordercolor rounded-2xl shadow-sm overflow-hidden relative"
+          className="w-full h-160 bg-surface border border-bordercolor rounded-2xl shadow-sm overflow-hidden relative"
         >
           <ReactFlow
             nodes={filteredNodes}
@@ -355,7 +441,13 @@ export default function ArchitectureGraphPage() {
             maxZoom={1.5}
             proOptions={{ hideAttribution: true }}
           >
-            <Background variant={BackgroundVariant.Dots} gap={16} size={1} color="#94A3B8" className="opacity-30" />
+            <Background
+              variant={BackgroundVariant.Dots}
+              gap={16}
+              size={1}
+              color="var(--color-cloud-muted)"
+              className="opacity-30"
+            />
             <Controls className="!bg-surface !border !border-bordercolor !rounded-xl !shadow-sm !overflow-hidden" />
             <MiniMap
               nodeStrokeWidth={3}
@@ -363,19 +455,17 @@ export default function ArchitectureGraphPage() {
               pannable
               className="!border !border-bordercolor !rounded-xl !shadow-sm"
               nodeColor={(n) => {
-                if (n.type === 'frontend') return '#2563EB';
-                if (n.type === 'api') return '#14B8A6';
-                if (n.type === 'service') return '#6366F1';
-                if (n.type === 'database') return '#F59E0B';
-                return '#94A3B8';
+                return nodeTypeColor(n.type);
               }}
             />
           </ReactFlow>
 
           {/* Quick Helper Floating Pill */}
-          <div className="absolute bottom-4 left-4 z-10 bg-surface/90 backdrop-blur-md border border-bordercolor px-3.5 py-1.5 rounded-xl shadow-xs text-[11px] text-textmuted flex items-center gap-2 pointer-events-none">
+          <div className="absolute bottom-4 left-4 z-10 bg-surface/90 backdrop-blur-md border border-bordercolor px-3.5 py-1.5 rounded-xl shadow-xs text-code-sm text-textmuted flex items-center gap-2 pointer-events-none">
             <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-            <span>Click any node to open the Evidence Panel with AST citations</span>
+            <span>
+              Click any node to open the Evidence Panel with AST citations
+            </span>
           </div>
         </div>
       )}

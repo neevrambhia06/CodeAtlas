@@ -23,7 +23,8 @@ export default function LogicGapAlerts() {
   const [severityFilter, setSeverityFilter] = useState<string>('ALL');
 
   // Slide-over Evidence Panel
-  const [selectedFinding, setSelectedFinding] = useState<EvidenceFinding | null>(null);
+  const [selectedFinding, setSelectedFinding] =
+    useState<EvidenceFinding | null>(null);
   const [isEvidenceOpen, setIsEvidenceOpen] = useState(false);
 
   const fetchGaps = useCallback(async () => {
@@ -33,12 +34,17 @@ export default function LogicGapAlerts() {
       const jobsRes = await fetchApi('/repositories/jobs');
       const jobsData = await jobsRes.json();
 
-      const activeJobId = typeof window !== 'undefined' ? localStorage.getItem('activeJobId') : null;
+      const activeJobId =
+        typeof window !== 'undefined'
+          ? localStorage.getItem('activeJobId')
+          : null;
       const latestJob = activeJobId
         ? jobsData.jobs.find((j: any) => j.job_id === activeJobId)
         : [...(jobsData.jobs || [])]
             .reverse()
-            .find((j: any) => j.status && j.status.toUpperCase() === 'COMPLETED');
+            .find(
+              (j: any) => j.status && j.status.toUpperCase() === 'COMPLETED'
+            );
 
       if (!latestJob) {
         setLoading(false);
@@ -76,7 +82,9 @@ export default function LogicGapAlerts() {
 
   const filteredGaps = useMemo(() => {
     if (severityFilter === 'ALL') return gaps;
-    return gaps.filter((g) => (g.severity || 'MEDIUM').toUpperCase() === severityFilter);
+    return gaps.filter(
+      (g) => (g.severity || 'MEDIUM').toUpperCase() === severityFilter
+    );
   }, [gaps, severityFilter]);
 
   const openEvidence = (gap: any) => {
@@ -86,8 +94,13 @@ export default function LogicGapAlerts() {
       category: `${(gap.severity || 'HIGH').toUpperCase()} Severity Gap`,
       confidence: gap.confidence || 'HIGH',
       confidence_score: gap.confidence_score,
-      reasoning_summary: gap.reasoning || gap.description || gap.reasoning_summary,
-      evidence: gap.evidence || (gap.affected_files ? gap.affected_files.map((f: string) => ({ reference: f })) : []),
+      reasoning_summary:
+        gap.reasoning || gap.description || gap.reasoning_summary,
+      evidence:
+        gap.evidence ||
+        (gap.affected_files
+          ? gap.affected_files.map((f: string) => ({ reference: f }))
+          : []),
     });
     setIsEvidenceOpen(true);
   };
@@ -101,8 +114,8 @@ export default function LogicGapAlerts() {
         };
       case 'HIGH':
         return {
-          pill: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/30',
-          indicator: 'bg-orange-500',
+          pill: 'bg-warning-tint text-warning border-warning/30',
+          indicator: 'bg-warning',
         };
       case 'MEDIUM':
         return {
@@ -111,20 +124,22 @@ export default function LogicGapAlerts() {
         };
       default:
         return {
-          pill: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/30',
-          indicator: 'bg-slate-500',
+          pill: 'bg-navy-600 text-cloud-muted border-navy-500',
+          indicator: 'bg-cloud-muted',
         };
     }
   };
 
   return (
-    <div className="w-full px-4 md:px-8 py-6 max-w-[1400px] mx-auto space-y-6 flex-1 flex flex-col">
+    <div className="container-page pt-8 pb-20 space-y-6 flex-1 flex flex-col">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <BackButton
             label="Back to Project Overview"
-            href={currentJobId ? `/dashboard/project/${currentJobId}` : '/dashboard'}
+            href={
+              currentJobId ? `/dashboard/project/${currentJobId}` : '/dashboard'
+            }
             className="mb-3"
           />
           <h1 className="text-2xl sm:text-3xl font-bold font-heading text-textmain flex items-center gap-3">
@@ -134,7 +149,8 @@ export default function LogicGapAlerts() {
             Logic Gap Alerts
           </h1>
           <p className="text-xs sm:text-sm text-textmuted mt-1">
-            Structural edge cases, unhandled errors, missing business transactions, and database consistency gaps.
+            Structural edge cases, unhandled errors, missing business
+            transactions, and database consistency gaps.
           </p>
         </div>
 
@@ -151,14 +167,19 @@ export default function LogicGapAlerts() {
       {loading ? (
         <CardSkeleton count={3} />
       ) : error ? (
-        <ErrorBanner title="Could not load logic gaps" message={error} onRetry={fetchGaps} />
+        <ErrorBanner
+          title="Could not load logic gaps"
+          message={error}
+          onRetry={fetchGaps}
+        />
       ) : gaps.length === 0 ? (
         <EmptyState
+          level={2}
           icon={CheckCircle2}
-          title="No Logic Gaps Detected"
-          description="Your application architecture looks structurally sound based on currently inferred domain constraints."
+          title="No logic gaps reported"
+          description="This scan didn’t report any. That isn’t proof there are none: if the AI review step was unavailable, nothing was checked. Open the report to see what ran."
           actionHref="/dashboard"
-          actionLabel="Return to Dashboard"
+          actionLabel="Back to projects"
         />
       ) : (
         <div className="space-y-6">
@@ -169,7 +190,7 @@ export default function LogicGapAlerts() {
               type="button"
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
                 severityFilter === 'ALL'
-                  ? 'bg-primary text-white border-primary shadow-sm'
+                  ? 'bg-cloud text-navy-800 border-primary shadow-sm'
                   : 'bg-surface text-textmuted border-bordercolor hover:text-textmain'
               }`}
             >
@@ -180,7 +201,7 @@ export default function LogicGapAlerts() {
               type="button"
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
                 severityFilter === 'CRITICAL'
-                  ? 'bg-error text-white border-error shadow-sm'
+                  ? 'bg-critical text-navy-800 border-critical shadow-sm'
                   : 'bg-surface text-error border-bordercolor hover:bg-error/10'
               }`}
             >
@@ -191,8 +212,8 @@ export default function LogicGapAlerts() {
               type="button"
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
                 severityFilter === 'HIGH'
-                  ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
-                  : 'bg-surface text-orange-500 border-bordercolor hover:bg-orange-500/10'
+                  ? 'bg-warning text-navy-800 border-warning shadow-sm'
+                  : 'bg-surface text-warning border-bordercolor hover:bg-warning-tint'
               }`}
             >
               High ({severityCounts.HIGH})
@@ -202,7 +223,7 @@ export default function LogicGapAlerts() {
               type="button"
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
                 severityFilter === 'MEDIUM'
-                  ? 'bg-accent text-white border-accent shadow-sm'
+                  ? 'bg-warning text-navy-800 border-accent shadow-sm'
                   : 'bg-surface text-accent border-bordercolor hover:bg-accent/10'
               }`}
             >
@@ -217,22 +238,31 @@ export default function LogicGapAlerts() {
               const sevStyle = getSeverityStyle(severity);
 
               return (
-                <div key={gap.gap_id || idx} className="card-premium p-6 space-y-4">
+                <div
+                  key={gap.gap_id || idx}
+                  className="card-premium p-6 space-y-4"
+                >
                   {/* Card Header */}
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className={`w-2.5 h-2.5 rounded-full ${sevStyle.indicator}`}></span>
-                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${sevStyle.pill}`}>
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full ${sevStyle.indicator}`}
+                        ></span>
+                        <span
+                          className={`text-code-sm font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${sevStyle.pill}`}
+                        >
                           {severity} SEVERITY
                         </span>
-                        <span className="text-[10px] font-bold text-textdim px-2 py-0.5 rounded-md bg-surfaceraised">
+                        <span className="text-code-sm font-bold text-textdim px-2 py-0.5 rounded-md bg-surfaceraised">
                           {gap.category || 'Architecture Gap'}
                         </span>
                       </div>
-                      <h3 className="text-base font-bold font-heading text-textmain">
-                        {gap.title || gap.name || 'Unspecified Architecture Gap'}
-                      </h3>
+                      <h2 className="text-base font-bold font-heading text-textmain">
+                        {gap.title ||
+                          gap.name ||
+                          'Unspecified Architecture Gap'}
+                      </h2>
                     </div>
 
                     <button
@@ -253,8 +283,12 @@ export default function LogicGapAlerts() {
                   {/* Concrete Remediation Advice */}
                   {gap.remediation && (
                     <div className="bg-primarylight/60 border border-primary/20 rounded-xl p-3.5 text-xs">
-                      <span className="font-bold text-primary font-heading block mb-1">Recommended Remediation:</span>
-                      <p className="text-textmain leading-relaxed">{gap.remediation}</p>
+                      <span className="font-bold text-primary font-heading block mb-1">
+                        Recommended Remediation:
+                      </span>
+                      <p className="text-textmain leading-relaxed">
+                        {gap.remediation}
+                      </p>
                     </div>
                   )}
 
@@ -262,15 +296,19 @@ export default function LogicGapAlerts() {
                   {gap.affected_files && gap.affected_files.length > 0 && (
                     <div className="pt-2 border-t border-bordercolor flex items-center justify-between gap-4 text-xs">
                       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                        <span className="text-textdim text-[11px] shrink-0 font-medium">Impacted:</span>
-                        {gap.affected_files.map((file: string, fIdx: number) => (
-                          <span
-                            key={fIdx}
-                            className="font-mono text-[11px] bg-surfaceraised px-2 py-0.5 rounded text-textmuted shrink-0"
-                          >
-                            {file}
-                          </span>
-                        ))}
+                        <span className="text-textdim text-code-sm shrink-0 font-medium">
+                          Impacted:
+                        </span>
+                        {gap.affected_files.map(
+                          (file: string, fIdx: number) => (
+                            <span
+                              key={fIdx}
+                              className="font-mono text-code-sm bg-surfaceraised px-2 py-0.5 rounded text-textmuted shrink-0"
+                            >
+                              {file}
+                            </span>
+                          )
+                        )}
                       </div>
 
                       <Link

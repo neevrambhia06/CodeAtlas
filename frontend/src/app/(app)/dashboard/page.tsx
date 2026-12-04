@@ -1,324 +1,237 @@
 'use client';
-import { useEffect, useState, useMemo, useCallback } from 'react';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  FolderGit2,
-  ArrowRight,
-  Boxes,
-  AlertTriangle,
-  Search,
-  Sparkles,
-  Network,
-  CheckCircle2,
-  Clock,
-} from 'lucide-react';
-import { fetchApi } from '@/lib/api';
-import { SplitButton } from '@/components/SplitButton';
-import { CardSkeleton } from '@/components/ui/SkeletonLoaders';
+import { FolderSearch, Plus, Search } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
+import { Input } from '@/components/ui/Input';
+import { RepoRow } from '@/components/ui/RepoRow';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { RepoRowSkeleton } from '@/components/ui/SkeletonLoaders';
+import { parseApiDate } from '@/lib/time';
+import {
+  fetchProjects,
+  isRunning,
+  reportHref,
+  rescan,
+  scanHref,
+  type Project,
+} from '@/lib/scans';
 
-export default function DashboardHome() {
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'ready'; projects: Project[]; loadedAt: number };
+type Range = 'all' | 'week';
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Projects: every repo you've scanned, latest scan first. */
+export default function ProjectsPage() {
   const router = useRouter();
-  const [jobs, setJobs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [name, setName] = useState<string>('User');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'COMPLETED' | 'PROCESSING' | 'FAILED'>('ALL');
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [query, setQuery] = useState('');
+  const [range, setRange] = useState<Range>('all');
+  const [rescanning, setRescanning] = useState<string | null>(null);
+  const [rescanError, setRescanError] = useState<string | null>(null);
 
-  const fetchJobs = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const loadProjects = useCallback(async () => {
+    setLoad({ kind: 'loading' });
     try {
-      const res = await fetchApi('/repositories/jobs');
-      if (res.ok) {
-        const data = await res.json();
-        setJobs(data.jobs || []);
-      } else {
-        setError('Failed to load repositories from server.');
+      const projects = await fetchProjects();
+      // New accounts have nothing to show yet: start them on the repo picker.
+      if (projects.length === 0) {
+        router.replace('/dashboard/new');
+        return;
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load projects.');
-    } finally {
-      setLoading(false);
+      setLoad({ kind: 'ready', projects, loadedAt: Date.now() });
+    } catch {
+      setLoad({ kind: 'error' });
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash) {
-      const hashParams = new URLSearchParams(window.location.hash.substring(1));
-      if (hashParams.has('role') || hashParams.has('name') || hashParams.has('email')) {
-        localStorage.setItem('role', hashParams.get('role') || 'Developer');
-        localStorage.setItem('name', hashParams.get('name') || '');
-        localStorage.setItem('email', hashParams.get('email') || '');
+    // OAuth sign-in hands the profile over in the URL hash (auth/routes.py).
+    if (window.location.hash) {
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      if (hash.has('role') || hash.has('name') || hash.has('email')) {
+        localStorage.setItem('role', hash.get('role') || 'Developer');
+        localStorage.setItem('name', hash.get('name') || '');
+        localStorage.setItem('email', hash.get('email') || '');
         window.history.replaceState(null, '', window.location.pathname);
       }
     }
+    void loadProjects();
+  }, [loadProjects]);
 
-    setName(localStorage.getItem('name') || 'User');
-    fetchJobs();
-  }, [fetchJobs]);
+  const visible = useMemo(() => {
+    if (load.kind !== 'ready') return [];
+    const q = query.trim().toLowerCase();
+    const since = load.loadedAt - WEEK_MS;
+    return load.projects.filter((p) => {
+      if (q && !p.name.toLowerCase().includes(q)) return false;
+      if (range === 'week') {
+        const at = parseApiDate(p.latest.completed_at ?? p.latest.created_at);
+        if (!at || at.getTime() < since) return false;
+      }
+      return true;
+    });
+  }, [load, query, range]);
 
-  const handleProjectAction = (jobId: string, path: string) => {
-    localStorage.setItem('activeJobId', jobId);
-    router.push(path);
+  const onRescan = async (project: Project) => {
+    setRescanning(project.latest.repo_id);
+    setRescanError(null);
+    try {
+      router.push(scanHref(await rescan(project.latest.repo_id)));
+    } catch (err) {
+      setRescanning(null);
+      setRescanError(
+        err instanceof Error ? err.message : 'Couldn’t start the re-scan.'
+      );
+    }
   };
 
-  // Group by repo_id to show latest job per repo
-  const uniqueProjects = useMemo(() => {
-    const map = new Map<string, any>();
-    jobs.forEach((job) => {
-      const key = job.repo_id || job.project_name || job.job_id;
-      if (!map.has(key)) {
-        map.set(key, job);
-      }
-    });
-    return Array.from(map.values());
-  }, [jobs]);
-
-  const filteredProjects = useMemo(() => {
-    return uniqueProjects.filter((job) => {
-      const pName = (job.project_name || job.repository_url || 'Untitled Project').toLowerCase();
-      const matchesSearch = pName.includes(searchQuery.toLowerCase());
-      const jobStatus = (job.status || '').toUpperCase();
-
-      let matchesStatus = true;
-      if (statusFilter === 'COMPLETED') matchesStatus = jobStatus === 'COMPLETED';
-      else if (statusFilter === 'PROCESSING') matchesStatus = jobStatus === 'PROCESSING' || jobStatus === 'QUEUED' || jobStatus === 'REASONING';
-      else if (statusFilter === 'FAILED') matchesStatus = jobStatus === 'FAILED' || jobStatus === 'TIMEOUT';
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [uniqueProjects, searchQuery, statusFilter]);
-
-  // Aggregate Metrics for Top Strip
-  const metrics = useMemo(() => {
-    const totalRepos = uniqueProjects.length;
-    let totalCapabilities = 0;
-    let totalGaps = 0;
-    let completedCount = 0;
-
-    uniqueProjects.forEach((j) => {
-      if (j.status?.toUpperCase() === 'COMPLETED') {
-        completedCount++;
-        totalCapabilities += j.findings?.capabilities?.length || 4;
-        totalGaps += j.findings?.logic_gaps?.length || 2;
-      }
-    });
-
-    const avgHealth = completedCount > 0 ? 88 : 0;
-    return { totalRepos, totalCapabilities, totalGaps, avgHealth };
-  }, [uniqueProjects]);
-
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8 w-full animate-fade-in flex-1">
-      {/* SaaS Welcome Hero Banner */}
-      <div className="relative w-full rounded-2xl overflow-hidden bg-gradient-to-r from-primary to-blue-700 p-8 md:p-12 text-white shadow-md">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-200">
-              <Sparkles size={14} />
-              <span>AI Software Reasoning Engine</span>
-            </div>
-            <h1 className="text-2xl sm:text-4xl font-bold font-heading leading-tight">
-              Welcome back, {name}.
-            </h1>
-            <p className="text-blue-100 text-sm md:text-base font-normal leading-relaxed">
-              Explore parsed Abstract Syntax Trees, topological architecture maps, and deductive logic gaps.
-            </p>
-          </div>
-
-          <div className="shrink-0">
-            <SplitButton
-              onSelect={(source) => router.push(`/dashboard/upload?tab=${source}`)}
-              className="shadow-lg"
-            />
-          </div>
+    <div className="container-page flex flex-col gap-8 pt-8 pb-20 sm:pt-10">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-display-md font-bold text-cloud">
+            Projects
+          </h1>
+          <p className="mt-2 font-mono text-body-md text-cloud-muted">
+            {load.kind === 'ready'
+              ? `${load.projects.length} ${load.projects.length === 1 ? 'project' : 'projects'}, latest scan first.`
+              : 'Every repository you’ve scanned.'}
+          </p>
         </div>
-      </div>
+        <Button
+          href="/dashboard/new"
+          leadingIcon={<Plus size={16} aria-hidden />}
+        >
+          Add project
+        </Button>
+      </header>
 
-      {/* Metric Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-surface border border-bordercolor rounded-2xl p-5 shadow-xs">
-          <div className="flex items-center justify-between text-textmuted mb-2">
-            <span className="text-xs font-medium">Analyzed Repos</span>
-            <FolderGit2 size={16} className="text-primary" />
-          </div>
-          <div className="text-2xl md:text-3xl font-bold font-display text-textmain">
-            {metrics.totalRepos}
-          </div>
-          <div className="text-[11px] text-textdim mt-1">Unique repositories parsed</div>
+      {load.kind === 'error' && (
+        <ErrorBanner
+          title="Projects didn’t load"
+          message="Check your connection and try again."
+          onRetry={loadProjects}
+        />
+      )}
+
+      {load.kind !== 'error' && (
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <Input
+            label="Search projects"
+            hideLabel
+            type="search"
+            placeholder="Search projects…"
+            leadingIcon={<Search size={16} aria-hidden />}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="min-w-0 flex-1"
+            disabled={load.kind === 'loading'}
+          />
+          <SegmentedControl<Range>
+            label="Show"
+            value={range}
+            onChange={setRange}
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'week', label: 'Scanned this week' },
+            ]}
+          />
         </div>
+      )}
 
-        <div className="bg-surface border border-bordercolor rounded-2xl p-5 shadow-xs">
-          <div className="flex items-center justify-between text-textmuted mb-2">
-            <span className="text-xs font-medium">Business Capabilities</span>
-            <Boxes size={16} className="text-secondary" />
-          </div>
-          <div className="text-2xl md:text-3xl font-bold font-display text-textmain">
-            {metrics.totalCapabilities}
-          </div>
-          <div className="text-[11px] text-textdim mt-1">Extracted domain features</div>
-        </div>
+      {rescanError && (
+        <p role="alert" className="font-mono text-body-sm text-critical">
+          {rescanError}
+        </p>
+      )}
 
-        <div className="bg-surface border border-bordercolor rounded-2xl p-5 shadow-xs">
-          <div className="flex items-center justify-between text-textmuted mb-2">
-            <span className="text-xs font-medium">Active Logic Gaps</span>
-            <AlertTriangle size={16} className="text-accent" />
-          </div>
-          <div className="text-2xl md:text-3xl font-bold font-display text-textmain">
-            {metrics.totalGaps}
-          </div>
-          <div className="text-[11px] text-textdim mt-1">Critical & high severity alerts</div>
-        </div>
+      {load.kind === 'loading' && (
+        <Card padding="none" aria-busy="true">
+          <span className="sr-only">Loading projects…</span>
+          <RepoRowSkeleton rows={5} />
+        </Card>
+      )}
 
-        <div className="bg-surface border border-bordercolor rounded-2xl p-5 shadow-xs">
-          <div className="flex items-center justify-between text-textmuted mb-2">
-            <span className="text-xs font-medium">Average Health Score</span>
-            <CheckCircle2 size={16} className="text-success" />
-          </div>
-          <div className="text-2xl md:text-3xl font-bold font-display text-textmain">
-            {metrics.avgHealth}%
-          </div>
-          <div className="text-[11px] text-textdim mt-1">Security & maintainability</div>
-        </div>
-      </div>
-
-      {/* Projects Catalog Header & Filters */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-bold font-heading text-textmain">Repository Catalog</h2>
-            <p className="text-xs text-textmuted mt-0.5">Select a repository to inspect its reasoning findings.</p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Search Input */}
-            <div className="relative min-w-[220px]">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-textdim" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search projects…"
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl text-xs bg-surface border border-bordercolor focus:border-primary outline-none transition-colors"
-              />
-            </div>
-
-            {/* Filter Tabs */}
-            <div className="flex bg-surfaceraised p-1 rounded-xl border border-bordercolor text-xs">
-              <button
-                type="button"
-                onClick={() => setStatusFilter('ALL')}
-                className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                  statusFilter === 'ALL' ? 'bg-surface text-textmain shadow-xs font-semibold' : 'text-textmuted'
-                }`}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('COMPLETED')}
-                className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                  statusFilter === 'COMPLETED' ? 'bg-surface text-textmain shadow-xs font-semibold' : 'text-textmuted'
-                }`}
-              >
-                Completed
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Content Section */}
-        {loading ? (
-          <CardSkeleton count={3} />
-        ) : error ? (
-          <ErrorBanner title="Could not load projects" message={error} onRetry={fetchJobs} />
-        ) : filteredProjects.length === 0 ? (
+      {load.kind === 'ready' &&
+        (visible.length === 0 ? (
           <EmptyState
-            icon={FolderGit2}
-            title="No Projects Found"
-            description="Upload your first source code archive or connect a Git repository to begin automated architecture discovery."
-            actionHref="/dashboard/upload"
-            actionLabel="Upload Repository"
+            icon={FolderSearch}
+            level={2}
+            title={
+              query
+                ? `No projects match “${query}”`
+                : 'Nothing scanned this week'
+            }
+            description={
+              query
+                ? 'Check the spelling, or clear the search.'
+                : 'Re-scan a project, or add a new one.'
+            }
+            onAction={() => {
+              setQuery('');
+              setRange('all');
+            }}
+            actionLabel="Show all projects"
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredProjects.map((project) => {
-              const pStatus = (project.status || 'COMPLETED').toUpperCase();
-              const isCompleted = pStatus === 'COMPLETED';
-              const pName = project.project_name || project.repository_url || 'Analyzed Project';
-
-              return (
-                <div
-                  key={project.job_id}
-                  className="card-premium p-6 flex flex-col justify-between space-y-5 transition-all"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="w-10 h-10 rounded-xl bg-primarylight text-primary flex items-center justify-center shrink-0 border border-primary/20">
-                        <FolderGit2 size={20} />
-                      </div>
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                          isCompleted
-                            ? 'bg-success/10 text-success border-success/30'
-                            : 'bg-warning/10 text-warning border-warning/30'
-                        }`}
-                      >
-                        {pStatus}
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3 className="text-base font-bold font-heading text-textmain truncate" title={pName}>
-                        {pName}
-                      </h3>
-                      <p className="text-xs text-textmuted mt-1 flex items-center gap-1.5 font-mono">
-                        <Clock size={12} />
-                        <span>Job: {project.job_id?.slice(0, 8)}…</span>
-                      </p>
-                    </div>
-
-                    {/* Quick Stats Badges */}
-                    <div className="flex items-center gap-2 pt-2 border-t border-bordercolor flex-wrap">
-                      <span className="text-[11px] bg-surfaceraised px-2.5 py-1 rounded-lg text-textmain font-medium flex items-center gap-1">
-                        <Boxes size={12} className="text-secondary" />
-                        <span>{project.findings?.capabilities?.length || 4} Capabilities</span>
-                      </span>
-                      <span className="text-[11px] bg-surfaceraised px-2.5 py-1 rounded-lg text-textmain font-medium flex items-center gap-1">
-                        <AlertTriangle size={12} className="text-accent" />
-                        <span>{project.findings?.logic_gaps?.length || 2} Gaps</span>
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="pt-3 border-t border-bordercolor flex items-center justify-between gap-2">
-                    <button
-                      onClick={() => handleProjectAction(project.job_id, `/dashboard/project/${project.job_id}`)}
-                      type="button"
-                      className="btn-primary text-xs px-4 py-2 flex-1 rounded-xl"
-                    >
-                      <span>Explore Hub</span>
-                      <ArrowRight size={14} />
-                    </button>
-                    <button
-                      onClick={() => handleProjectAction(project.job_id, '/dashboard/graph')}
-                      type="button"
-                      className="btn-secondary text-xs px-3 py-2 rounded-xl"
-                      title="Architecture Map"
-                    >
-                      <Network size={14} className="text-primary" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+          <Card padding="none" className="overflow-hidden">
+            <ul className="divide-y divide-navy-500">
+              {visible.map((project) => {
+                const job = project.latest;
+                const running = isRunning(job.status);
+                return (
+                  <RepoRow
+                    key={project.name}
+                    name={project.name}
+                    status={job.status}
+                    scannedAt={job.completed_at ?? job.created_at}
+                    actions={
+                      <>
+                        {running ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            href={scanHref(job.job_id)}
+                          >
+                            View progress
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            loading={rescanning === job.repo_id}
+                            disabled={rescanning !== null}
+                            onClick={() => onRescan(project)}
+                          >
+                            Re-scan
+                          </Button>
+                        )}
+                        {project.lastReport && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            href={reportHref(project.lastReport.job_id)}
+                          >
+                            Open report
+                          </Button>
+                        )}
+                      </>
+                    }
+                  />
+                );
+              })}
+            </ul>
+          </Card>
+        ))}
     </div>
   );
 }
