@@ -4,7 +4,7 @@ from typing import List
 from models.core import ArchitectureNode, Evidence, ArchitectureRelationship
 from .llm_provider import LLMProvider
 
-logger = logging.getLogger(__name__)
+from core.logger import logger
 
 
 class ArchitectureInferenceEngine:

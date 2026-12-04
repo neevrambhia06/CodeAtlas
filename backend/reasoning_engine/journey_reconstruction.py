@@ -5,7 +5,7 @@ from typing import List, Dict, Any, Set
 from models.core import Finding, Evidence, JourneyFinding, JourneyStep
 from .llm_provider import LLMProvider
 
-logger = logging.getLogger(__name__)
+from core.logger import logger
 
 
 class JourneyReconstructor:
@@ -104,7 +104,7 @@ class JourneyReconstructor:
         paths = []
 
         def dfs(current_node: str, current_path: List[str], visited: set):
-            if len(current_path) > 7:
+            if len(current_path) > 15:
                 paths.append(list(current_path))
                 return
 
@@ -188,7 +188,12 @@ class JourneyReconstructor:
         try:
             llm_response = await LLMProvider.call_llm(
                 prompt,
-                {"nodes": [], "edges": []},
+                {
+                    "nodes": [
+                        node_map[nid] for nid in set(n for p in unique_paths for n in p)
+                    ],
+                    "edges": edges,
+                },
                 schema_instructions=schema_instructions,
             )
             journeys_data = llm_response.get("journeys", [])
@@ -198,15 +203,34 @@ class JourneyReconstructor:
 
         # Fallback if LLM fails or returns empty
         if not journeys_data:
-            # Group by entry point
+            # Group by entry point to prevent duplicates
+            ep_to_paths = {}
             for pid, pnodes in path_map.items():
-                ep_data = node_map[pnodes[0]]
+                ep_id = pnodes[0]
+                if ep_id not in ep_to_paths:
+                    ep_to_paths[ep_id] = []
+                ep_to_paths[ep_id].append(pid)
+
+            for ep_id, pids in ep_to_paths.items():
+                ep_data = node_map.get(ep_id, {})
+                ep_name = ep_data.get("name", "Unknown")
+                # If we don't have a semantic name, don't invent one
+                if (
+                    ep_name.endswith(".jsx")
+                    or ep_name.endswith(".js")
+                    or ep_name.endswith(".py")
+                    or ep_name.endswith(".tsx")
+                ):
+                    j_name = "Unclassified Flow"
+                else:
+                    j_name = f"{ep_name} Flow"
+
                 journeys_data.append(
                     {
-                        "name": f"{ep_data.get('name', 'Unknown')} Journey",
-                        "description": "Execution flow traced from entry point.",
+                        "name": j_name,
+                        "description": "Insufficient semantic evidence to classify full business journey. Flow grouped by entry point.",
                         "status": "PARTIAL_JOURNEY",
-                        "path_ids": [pid],
+                        "path_ids": pids,
                     }
                 )
 
@@ -313,7 +337,28 @@ class JourneyReconstructor:
                         resolved_next_steps.append(node_id_to_step_id[n_tgt])
                 step.nextSteps = list(set(resolved_next_steps))
 
-            confidence = "HIGH" if j_status == "COMPLETE_JOURNEY" else "MEDIUM"
+            # Calculate journey-specific confidence based on evidence
+            has_db = any(s.stepType == "DATABASE" for s in steps)
+            has_api = any(
+                s.stepType == "API" or s.stepType == "EXTERNAL_SERVICE" for s in steps
+            )
+
+            base_score = 40
+            if has_db:
+                base_score += 30
+            if has_api:
+                base_score += 20
+            if len(steps) > 3:
+                base_score += 10
+
+            confidence_score = min(base_score, 100)
+
+            confidence = (
+                "HIGH"
+                if confidence_score >= 80
+                else ("MEDIUM" if confidence_score >= 50 else "LOW")
+            )
+            j_status = "COMPLETE_JOURNEY" if has_db else "PARTIAL_JOURNEY"
 
             findings.append(
                 JourneyFinding(
@@ -321,6 +366,7 @@ class JourneyReconstructor:
                     name=j_name,
                     description=j_desc,
                     confidence=confidence,
+                    score=confidence_score,
                     status=j_status,
                     steps=steps,
                     category=f"Journey: {j_name}",

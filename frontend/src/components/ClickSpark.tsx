@@ -1,183 +1,112 @@
 'use client';
 
-import { useRef, useEffect, useCallback, type ReactNode, type MouseEvent } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
-interface Spark {
-  x: number;
-  y: number;
-  angle: number;
-  startTime: number;
-}
+type Spark = { x: number; y: number; angle: number; start: number };
 
-interface ClickSparkProps {
-  sparkColor?: string;
+type ClickSparkProps = {
+  /** A CSS custom property holding the colour, e.g. --color-cloud-muted. */
+  colorVar?: string;
   sparkSize?: number;
   sparkRadius?: number;
   sparkCount?: number;
   duration?: number;
-  easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
-  extraScale?: number;
   children?: ReactNode;
-}
-
-const ClickSpark = ({
-  sparkColor = '#fff',
-  sparkSize = 10,
-  sparkRadius = 15,
-  sparkCount = 8,
-  duration = 400,
-  easing = 'ease-out',
-  extraScale = 1.0,
-  children
-}: ClickSparkProps) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const sparksRef = useRef<Spark[]>([]);
-  const startTimeRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const parent = canvas.parentElement;
-    if (!parent) return;
-
-    let resizeTimeout: ReturnType<typeof setTimeout>;
-
-    const resizeCanvas = () => {
-      const { width, height } = parent.getBoundingClientRect();
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-      }
-    };
-
-    const handleResize = () => {
-      clearTimeout(resizeTimeout);
-      resizeTimeout = setTimeout(resizeCanvas, 100);
-    };
-
-    const ro = new ResizeObserver(handleResize);
-    ro.observe(parent);
-
-    resizeCanvas();
-
-    return () => {
-      ro.disconnect();
-      clearTimeout(resizeTimeout);
-    };
-  }, []);
-
-  const easeFunc = useCallback(
-    (t: number): number => {
-      switch (easing) {
-        case 'linear':
-          return t;
-        case 'ease-in':
-          return t * t;
-        case 'ease-in-out':
-          return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-        default:
-          return t * (2 - t);
-      }
-    },
-    [easing]
-  );
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animationId: number;
-
-    const draw = (timestamp: number) => {
-      if (!startTimeRef.current) {
-        startTimeRef.current = timestamp;
-      }
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      sparksRef.current = sparksRef.current.filter(spark => {
-        const elapsed = timestamp - spark.startTime;
-        if (elapsed >= duration) {
-          return false;
-        }
-
-        const progress = elapsed / duration;
-        const eased = easeFunc(progress);
-
-        const distance = eased * sparkRadius * extraScale;
-        const lineLength = sparkSize * (1 - eased);
-
-        const x1 = spark.x + distance * Math.cos(spark.angle);
-        const y1 = spark.y + distance * Math.sin(spark.angle);
-        const x2 = spark.x + (distance + lineLength) * Math.cos(spark.angle);
-        const y2 = spark.y + (distance + lineLength) * Math.sin(spark.angle);
-
-        ctx.strokeStyle = sparkColor;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-
-        return true;
-      });
-
-      animationId = requestAnimationFrame(draw);
-    };
-
-    animationId = requestAnimationFrame(draw);
-
-    return () => {
-      cancelAnimationFrame(animationId);
-    };
-  }, [sparkColor, sparkSize, sparkRadius, sparkCount, duration, easeFunc, extraScale]);
-
-  const handleClick = (e: MouseEvent<HTMLDivElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    const now = performance.now();
-    const newSparks = Array.from({ length: sparkCount }, (_, i) => ({
-      x,
-      y,
-      angle: (2 * Math.PI * i) / sparkCount,
-      startTime: now
-    }));
-
-    sparksRef.current.push(...newSparks);
-  };
-
-  return (
-    <div
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '100%'
-      }}
-      onClick={handleClick}
-    >
-      <canvas
-        ref={canvasRef}
-        style={{
-          width: '100%',
-          height: '100%',
-          display: 'block',
-          userSelect: 'none',
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          pointerEvents: 'none',
-          zIndex: 9999
-        }}
-      />
-      {children}
-    </div>
-  );
 };
 
-export default ClickSpark;
+const easeOut = (t: number) => t * (2 - t);
+
+/**
+ * A short burst of lines where you click. Decorative: a viewport-sized,
+ * hidden-from-AT canvas that only animates while sparks are alive, and
+ * not at all with prefers-reduced-motion.
+ */
+export default function ClickSpark({
+  colorVar = '--color-cloud-muted',
+  sparkSize = 12,
+  sparkRadius = 20,
+  sparkCount = 8,
+  duration = 400,
+  children,
+}: ClickSparkProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const color =
+      getComputedStyle(document.documentElement)
+        .getPropertyValue(colorVar)
+        .trim() || 'currentColor';
+    let sparks: Spark[] = [];
+    let frame = 0;
+    let dpr = 1;
+
+    const resize = () => {
+      dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(window.innerWidth * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
+    };
+
+    const draw = (now: number) => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      sparks = sparks.filter((s) => {
+        const t = (now - s.start) / duration;
+        if (t >= 1) return false;
+        const e = easeOut(Math.max(t, 0));
+        const d = e * sparkRadius;
+        const len = sparkSize * (1 - e);
+        ctx.beginPath();
+        ctx.moveTo(s.x + d * Math.cos(s.angle), s.y + d * Math.sin(s.angle));
+        ctx.lineTo(
+          s.x + (d + len) * Math.cos(s.angle),
+          s.y + (d + len) * Math.sin(s.angle)
+        );
+        ctx.stroke();
+        return true;
+      });
+      frame = sparks.length ? requestAnimationFrame(draw) : 0;
+    };
+
+    const onClick = (e: globalThis.MouseEvent) => {
+      // Keyboard "clicks" report 0,0; only spark for pointer clicks.
+      if (reduced.matches || (e.clientX === 0 && e.clientY === 0)) return;
+      const start = performance.now();
+      for (let i = 0; i < sparkCount; i++) {
+        sparks.push({
+          x: e.clientX,
+          y: e.clientY,
+          angle: (2 * Math.PI * i) / sparkCount,
+          start,
+        });
+      }
+      if (!frame) frame = requestAnimationFrame(draw);
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+    document.addEventListener('click', onClick);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', resize);
+      document.removeEventListener('click', onClick);
+    };
+  }, [colorVar, sparkSize, sparkRadius, sparkCount, duration]);
+
+  return (
+    <>
+      {children}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[9999] size-full select-none print:hidden"
+      />
+    </>
+  );
+}

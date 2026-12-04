@@ -4,7 +4,7 @@ from typing import List, Dict, Any
 from models.core import CapabilityFinding, Evidence, Finding
 from .llm_provider import LLMProvider
 
-logger = logging.getLogger(__name__)
+from core.logger import logger
 
 
 class CapabilityDetector:
@@ -80,7 +80,7 @@ class CapabilityDetector:
                 }
                 for n in context_nodes
             ],
-            "edges": [],
+            "edges": kg.get("edges", []),
         }
 
         llm_response = await LLMProvider.call_llm(

@@ -1,0 +1,127 @@
+export const meta = {
+  title: 'Fix an unsigned Stripe webhook',
+  description: 'Verify the Stripe-Signature header so nobody can fake a payment event.',
+  stack: 'Node.js · Express · Stripe',
+};
+
+CodeAtlas flags a Stripe webhook as **critical** when the handler reads the event from the request body without checking that Stripe sent it. Anyone who finds the URL can post a fake `checkout.session.completed` and get an order for free.
+
+The fix is to verify the `Stripe-Signature` header with your endpoint's signing secret before you trust the event.
+
+## Find the handler
+
+Open the finding. Its evidence points at the route that receives Stripe events, usually `POST /webhooks/stripe`:
+
+```text
+src/payments/stripe.ts:42  handleWebhook
+  Reads the event from req.body without verifying the Stripe-Signature header.
+```
+
+## Keep the raw body
+
+Stripe signs the exact bytes it sent. If `express.json()` parses the body first, the bytes are gone and the signature can never match. Give the webhook route the raw body, and register it before the JSON parser:
+
+<Fix file="src/server.ts">
+
+```ts
+const app = express();
+app.use(express.json());
+
+app.post('/webhooks/stripe', handleWebhook);
+```
+
+```ts
+const app = express();
+app.post('/webhooks/stripe', express.raw({ type: 'application/json' }), handleWebhook);
+
+app.use(express.json());
+```
+
+</Fix>
+
+## Verify the signature
+
+Build the event with `stripe.webhooks.constructEvent`. It checks the signature and the timestamp, and throws if either is wrong. Answer `400` when it throws, and don't touch the order:
+
+<Fix file="src/payments/stripe.ts">
+
+```ts
+export async function handleWebhook(req: Request, res: Response) {
+  const event = req.body;
+
+  if (event.type === 'checkout.session.completed') {
+    await markOrderPaid(event.data.object.id);
+  }
+  res.sendStatus(200);
+}
+```
+
+```ts
+export async function handleWebhook(req: Request, res: Response) {
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(
+      req.body,
+      req.header('stripe-signature') ?? '',
+      process.env.STRIPE_WEBHOOK_SECRET!
+    );
+  } catch {
+    return res.status(400).send('Invalid signature');
+  }
+
+  if (event.type === 'checkout.session.completed') {
+    await markOrderPaid(event.data.object.id);
+  }
+  res.sendStatus(200);
+}
+```
+
+</Fix>
+
+<Callout tone="warning">
+The signing secret starts with `whsec_`. It's not your API key. Find it in the Stripe dashboard under **Developers → Webhooks**, on the endpoint itself, and keep it in an environment variable, never in the code.
+</Callout>
+
+## Make it safe to receive twice
+
+Stripe retries an event until it gets a `2xx`, so the same event can arrive more than once. Record each event's id and skip ones you've already handled:
+
+<Fix file="src/payments/stripe.ts">
+
+```ts
+  if (event.type === 'checkout.session.completed') {
+    await markOrderPaid(event.data.object.id);
+  }
+```
+
+```ts
+  if (await db.stripeEvents.exists(event.id)) return res.sendStatus(200);
+  await db.stripeEvents.insert(event.id);
+
+  if (event.type === 'checkout.session.completed') {
+    await markOrderPaid(event.data.object.id);
+  }
+```
+
+</Fix>
+
+## Test it
+
+Forward events to your machine with the Stripe CLI, then trigger one. It should be accepted:
+
+```bash
+stripe listen --forward-to localhost:3000/webhooks/stripe
+stripe trigger checkout.session.completed
+```
+
+Then post an event without a signature. It should get a `400`:
+
+```bash
+curl -i -X POST localhost:3000/webhooks/stripe \
+  -H 'Content-Type: application/json' \
+  -d '{"type":"checkout.session.completed"}'
+```
+
+## Re-scan
+
+Push the fix and press **Re-scan** on the report. The webhook finding shouldn't come back. If it does, open its evidence: it'll name the line CodeAtlas still thinks is unprotected.

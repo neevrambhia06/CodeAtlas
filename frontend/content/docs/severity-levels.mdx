@@ -1,0 +1,23 @@
+export const meta = {
+  title: 'Severity levels',
+  description: 'What critical, high, medium and low mean, and how confidence differs from severity.',
+};
+
+Every security flaw and missing-logic finding has a severity: how bad it would be if someone found it before you did. Reports sort by severity, worst first.
+
+## The four levels
+
+| Severity | What it means | Example |
+| --- | --- | --- |
+| **Critical** | Exploitable now, with serious impact: data loss, account takeover, money moved. Fix before you ship. | A payment webhook that doesn't check its signature |
+| **High** | A real attack path that needs some setup, or one with limited reach. Fix soon. | A SQL query built from a request parameter |
+| **Medium** | A weakness that makes another problem worse, or needs unusual conditions. | An error handler that logs a stack trace to the client |
+| **Low** | Defence in depth, or worth knowing. | A missing rate limit on a read-only endpoint |
+
+Before rating a finding high or critical, the scan is told to look for middleware, framework defaults, decorators and shared helpers that might already handle the problem. If your app handles it somewhere CodeAtlas can't see, such as a gateway in front of it, press **Not a real issue** on the finding.
+
+## Confidence is separate
+
+Each finding also has a confidence: **high**, **medium** or **low**. Severity says how bad it would be; confidence says how sure CodeAtlas is that it's real.
+
+A critical finding with low confidence is worth a look, not a 2 a.m. page. Read its [evidence](/docs/finding-evidence) and decide.

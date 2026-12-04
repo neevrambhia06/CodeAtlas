@@ -4,7 +4,7 @@ from typing import List, Dict, Any
 from models.core import Finding, Evidence, GapFinding
 from .llm_provider import LLMProvider
 
-logger = logging.getLogger(__name__)
+from core.logger import logger
 
 
 class LogicGapDetector:

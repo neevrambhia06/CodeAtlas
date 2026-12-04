@@ -5,7 +5,7 @@ import re
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
-logger = logging.getLogger(__name__)
+from core.logger import logger
 
 CONFIG_FILES = {
     "package.json": "JavaScript/TypeScript",

@@ -3,7 +3,7 @@ import math
 import logging
 from neo4j import GraphDatabase
 
-logger = logging.getLogger(__name__)
+from core.logger import logger
 
 
 class KnowledgeGraphBuilder:

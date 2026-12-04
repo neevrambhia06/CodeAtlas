@@ -1,6 +1,15 @@
 import React from 'react';
 
-export const CodeAtlasLoader = ({ className = '', text = 'Loading...' }: { className?: string, text?: string }) => {
+export const CodeAtlasLoader = ({
+  className = '',
+  text = 'Loading...',
+  stage,
+}: {
+  className?: string;
+  text?: string;
+  stage?: string;
+}) => {
+  const displayText = stage ? `Stage: ${stage}` : text;
   return (
     <div className={`flex flex-col items-center justify-center space-y-12 ${className}`}>
       <div className="relative w-40 h-40 flex items-center justify-center">
@@ -44,8 +53,8 @@ export const CodeAtlasLoader = ({ className = '', text = 'Loading...' }: { class
         </div>
       </div>
 
-      <div className="text-[#2F4156] font-semibold tracking-widest uppercase text-sm animate-pulse flex items-center gap-2">
-        {text}
+      <div className="text-primary font-semibold tracking-widest uppercase text-xs animate-pulse flex items-center gap-2">
+        {displayText}
         <span className="flex space-x-1">
           <span className="w-1 h-1 bg-[#567C8D] rounded-full animate-bounce" style={{ animationDelay: '0s' }}></span>
           <span className="w-1 h-1 bg-[#567C8D] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></span>

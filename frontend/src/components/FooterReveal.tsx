@@ -22,7 +22,7 @@ export function FooterReveal() {
       {/* Sticky footer that reveals underneath */}
       <motion.footer
         style={{ opacity, scale, y }}
-        className="sticky bottom-0 z-0 bg-[#1a2a3a] pt-20 pb-12 px-6 overflow-hidden"
+        className="sticky bottom-0 z-0 bg-slate-900 dark:bg-black pt-20 pb-12 px-6 overflow-hidden text-white"
       >
         {/* Large wordmark with stagger reveal */}
         <div className="max-w-6xl mx-auto mb-16 overflow-hidden">
@@ -33,17 +33,17 @@ export function FooterReveal() {
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className="flex items-center gap-4 mb-2"
           >
-            <LogoIcon size={32} monochrome className="text-[#C8D9E6]" />
-            <span className="font-heading font-bold text-5xl md:text-7xl text-[#FFFFFF] tracking-tight">
+            <LogoIcon size={32} monochrome className="text-primary" />
+            <span className="font-heading font-bold text-5xl md:text-7xl text-white tracking-tight">
               CodeAtlas
             </span>
           </motion.div>
           <motion.p
             initial={{ y: 40, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 0.6 }}
+            whileInView={{ y: 0, opacity: 0.8 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.7, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-            className="text-[#C8D9E6]/60 text-lg md:text-xl font-light max-w-lg"
+            className="text-slate-400 text-lg md:text-xl font-light max-w-lg"
           >
             Software that understands software.
           </motion.p>
@@ -59,25 +59,23 @@ export function FooterReveal() {
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.6, delay: 0.1 }}
             >
-              <h4 className="text-[11px] font-bold text-[#C8D9E6] uppercase tracking-[0.2em] mb-5">
+              <h4 className="text-[11px] font-bold text-slate-300 uppercase tracking-[0.2em] mb-5">
                 Product
               </h4>
               <ul className="space-y-3.5">
                 {[
-                  { label: 'Dashboard', href: '/dashboard' },
+                  { label: 'Workspace Dashboard', href: '/dashboard' },
                   { label: 'Analyze Repository', href: '/dashboard/upload' },
+                  { label: 'Architecture Map', href: '/dashboard/graph' },
                   { label: 'Capabilities', href: '/dashboard/capabilities' },
-                  { label: 'Reports', href: '/dashboard/reports' },
+                  { label: 'Reports & Export', href: '/dashboard/reports' },
                 ].map((link) => (
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="group relative text-sm text-[#C8D9E6]/55 hover:text-[#FFFFFF] transition-colors duration-300 inline-flex items-center gap-2"
+                      className="group relative text-sm text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center gap-2"
                     >
-                      <span className="relative">
-                        {link.label}
-                        <span className="absolute -bottom-0.5 left-0 w-0 h-[1px] bg-[#C8D9E6] group-hover:w-full transition-all duration-300" />
-                      </span>
+                      <span>{link.label}</span>
                     </Link>
                   </li>
                 ))}
@@ -91,14 +89,14 @@ export function FooterReveal() {
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.6, delay: 0.2 }}
             >
-              <h4 className="text-[11px] font-bold text-[#C8D9E6] uppercase tracking-[0.2em] mb-5">
+              <h4 className="text-[11px] font-bold text-slate-300 uppercase tracking-[0.2em] mb-5">
                 Developers
               </h4>
               <ul className="space-y-3.5">
                 {[
-                  { label: 'GitHub', href: 'https://github.com/neevrambhia06/CodeAtlas', external: true },
-                  { label: 'Documentation', href: '#' },
-                  { label: 'API Reference', href: '#' },
+                  { label: 'GitHub Repository', href: 'https://github.com/neevrambhia06/CodeAtlas', external: true },
+                  { label: 'XML Sitemap', href: '/docs/sitemap.xml', external: true },
+                  { label: 'REST API Specs', href: '/dashboard/reports' },
                 ].map((link) => (
                   <li key={link.label}>
                     {link.external ? (
@@ -106,27 +104,16 @@ export function FooterReveal() {
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group relative text-sm text-[#C8D9E6]/55 hover:text-[#FFFFFF] transition-colors duration-300 inline-flex items-center gap-2"
+                        className="group relative text-sm text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center gap-2"
                       >
-                        <span className="relative">
-                          {link.label}
-                          <span className="absolute -bottom-0.5 left-0 w-0 h-[1px] bg-[#C8D9E6] group-hover:w-full transition-all duration-300" />
-                        </span>
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-0 group-hover:opacity-60 transition-opacity">
-                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                          <polyline points="15 3 21 3 21 9" />
-                          <line x1="10" y1="14" x2="21" y2="3" />
-                        </svg>
+                        <span>{link.label}</span>
                       </a>
                     ) : (
                       <Link
                         href={link.href}
-                        className="group relative text-sm text-[#C8D9E6]/55 hover:text-[#FFFFFF] transition-colors duration-300 inline-flex items-center gap-2"
+                        className="group relative text-sm text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center gap-2"
                       >
-                        <span className="relative">
-                          {link.label}
-                          <span className="absolute -bottom-0.5 left-0 w-0 h-[1px] bg-[#C8D9E6] group-hover:w-full transition-all duration-300" />
-                        </span>
+                        <span>{link.label}</span>
                       </Link>
                     )}
                   </li>
@@ -134,31 +121,29 @@ export function FooterReveal() {
               </ul>
             </motion.div>
 
-            {/* Company */}
+            {/* Workspace & Account */}
             <motion.div
               initial={{ y: 30, opacity: 0 }}
               whileInView={{ y: 0, opacity: 1 }}
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.6, delay: 0.3 }}
             >
-              <h4 className="text-[11px] font-bold text-[#C8D9E6] uppercase tracking-[0.2em] mb-5">
-                Company
+              <h4 className="text-[11px] font-bold text-slate-300 uppercase tracking-[0.2em] mb-5">
+                Account
               </h4>
               <ul className="space-y-3.5">
                 {[
-                  { label: 'About', href: '#' },
-                  { label: 'Blog', href: '#' },
-                  { label: 'Contact', href: 'mailto:neevrambhia@example.com' },
+                  { label: 'Sign In', href: '/login' },
+                  { label: 'Create Account', href: '/register' },
+                  { label: 'User Profile', href: '/profile' },
+                  { label: 'Organization Settings', href: '/settings' },
                 ].map((link) => (
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="group relative text-sm text-[#C8D9E6]/55 hover:text-[#FFFFFF] transition-colors duration-300 inline-flex items-center gap-2"
+                      className="group relative text-sm text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center gap-2"
                     >
-                      <span className="relative">
-                        {link.label}
-                        <span className="absolute -bottom-0.5 left-0 w-0 h-[1px] bg-[#C8D9E6] group-hover:w-full transition-all duration-300" />
-                      </span>
+                      <span>{link.label}</span>
                     </Link>
                   </li>
                 ))}
@@ -172,23 +157,21 @@ export function FooterReveal() {
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.6, delay: 0.4 }}
             >
-              <h4 className="text-[11px] font-bold text-[#C8D9E6] uppercase tracking-[0.2em] mb-5">
-                Legal
+              <h4 className="text-[11px] font-bold text-slate-300 uppercase tracking-[0.2em] mb-5">
+                Architecture
               </h4>
               <ul className="space-y-3.5">
                 {[
-                  { label: 'Privacy Policy', href: '#' },
-                  { label: 'Terms of Service', href: '#' },
+                  { label: 'Logic Gaps', href: '/dashboard/gaps' },
+                  { label: 'User Journeys', href: '/dashboard/journeys' },
+                  { label: 'Analysis History', href: '/dashboard/history' },
                 ].map((link) => (
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="group relative text-sm text-[#C8D9E6]/55 hover:text-[#FFFFFF] transition-colors duration-300 inline-flex items-center gap-2"
+                      className="group relative text-sm text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center gap-2"
                     >
-                      <span className="relative">
-                        {link.label}
-                        <span className="absolute -bottom-0.5 left-0 w-0 h-[1px] bg-[#C8D9E6] group-hover:w-full transition-all duration-300" />
-                      </span>
+                      <span>{link.label}</span>
                     </Link>
                   </li>
                 ))}
@@ -202,17 +185,17 @@ export function FooterReveal() {
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.5 }}
-            className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-[#C8D9E6]/10 gap-4"
+            className="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-slate-800 gap-4"
           >
-            <span className="text-xs text-[#C8D9E6]/35 font-light">
-              &copy; {new Date().getFullYear()} CodeAtlas. All rights reserved.
+            <span className="text-xs text-slate-500 font-light">
+              &copy; {new Date().getFullYear()} CodeAtlas. AI Software Reasoning Engine. All rights reserved.
             </span>
             <div className="flex items-center gap-6">
               <a
                 href="https://github.com/neevrambhia06/CodeAtlas"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#C8D9E6]/35 hover:text-[#C8D9E6] transition-colors duration-300"
+                className="text-slate-400 hover:text-white transition-colors duration-200"
                 aria-label="GitHub"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">

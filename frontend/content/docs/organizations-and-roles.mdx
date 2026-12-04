@@ -1,0 +1,27 @@
+export const meta = {
+  title: 'Organizations & roles',
+  description: 'How workspaces and the four roles decide who can scan, read and delete.',
+};
+
+## Your workspace
+
+Everything you scan belongs to an organization. When you sign up, CodeAtlas creates one for you, and you're its only member. Reports are only visible inside their organization.
+
+Inviting teammates into your organization <ComingSoon /> isn't available yet. Until it is, each person has their own workspace.
+
+## Roles
+
+Each account has one role. New accounts start as **Developer**.
+
+| Role | Can scan and re-scan | Can read reports | Can delete projects | Admin console |
+| --- | --- | --- | --- | --- |
+| **Viewer** | No | Yes | No | No |
+| **Developer** | Yes | Yes | No | No |
+| **Organization Owner** | Yes | Yes | Yes | No |
+| **Admin** | Yes | Yes | Yes | Yes |
+
+Roles are set by CodeAtlas, not chosen at sign-up. An Admin runs the CodeAtlas server and can see every organization.
+
+## Deleting your account
+
+**Settings → Delete account** permanently deletes your profile, your projects and their reports. A short security log of sign-ins and changes is kept, without your code, as a record of what happened to the account.

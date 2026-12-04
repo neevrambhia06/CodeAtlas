@@ -215,6 +215,7 @@ class JourneyFinding(BaseModel):
     name: str
     description: str
     confidence: Literal["HIGH", "MEDIUM", "LOW"]
+    score: int = 0
     status: Literal["COMPLETE_JOURNEY", "PARTIAL_JOURNEY", "INSUFFICIENT_EVIDENCE"]
     steps: List[JourneyStep] = []
 

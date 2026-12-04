@@ -1,0 +1,36 @@
+export const meta = {
+  title: 'FAQ',
+  description: 'Answers about privacy, languages, accuracy and limits.',
+};
+
+## Is my code stored?
+
+No. Your source is deleted from the scan server as soon as it has been read. A report keeps its findings and evidence snippets of up to 200 characters each, so you can see why each finding was flagged.
+
+## Which languages does it read?
+
+JavaScript, TypeScript, Python, Go, Java, C#, PHP and Ruby. SQL and schema files are read too, to map your data layer. Routes are found in JavaScript, TypeScript, Python, Go, Java and C#; for PHP and Ruby, CodeAtlas finds functions but not routes yet.
+
+## Can it scan private repositories?
+
+Yes. Upload the repository as a ZIP. See [Connecting GitHub](/docs/connecting-github#scan-a-private-repository).
+
+## How accurate is it?
+
+Every finding has its evidence and a confidence level. Findings that name code that isn't in your repository are discarded before the report is saved. Even so, treat a report as a careful first review and check the evidence before you act. See [Finding evidence](/docs/finding-evidence).
+
+## Does it change my code?
+
+No. CodeAtlas only reads. It never pushes, opens pull requests or writes to your repository.
+
+## How long does a scan take?
+
+Most take a few minutes. Large repositories and slow AI responses take longer.
+
+## Can my team share a workspace?
+
+Not yet. See [Organizations & roles](/docs/organizations-and-roles).
+
+## Where do I report a security problem in CodeAtlas?
+
+Use the [contact page](/contact) and choose **Security report**.

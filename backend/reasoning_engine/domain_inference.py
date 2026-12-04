@@ -4,7 +4,7 @@ from typing import List
 from models.core import Finding, Evidence
 from .llm_provider import LLMProvider
 
-logger = logging.getLogger(__name__)
+from core.logger import logger
 
 
 class DomainInferenceEngine:

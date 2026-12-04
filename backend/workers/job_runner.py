@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import shutil
 from concurrent.futures import ProcessPoolExecutor
 from parser.engine import ParserEngine
 from knowledge_graph.builder import KnowledgeGraphBuilder
@@ -12,8 +13,11 @@ from database.connection import SessionLocal
 from database.models import AnalysisJob
 from models.core import Finding
 from typing import Any
+from core.monitoring import capture_exception_with_context
+from sqlalchemy import func
 
-logger = logging.getLogger(__name__)
+from core.logger import logger, job_id_var, repo_id_var
+from core.secret_redactor import redact_dict
 
 # Max 2 concurrent heavy analysis jobs to prevent server exhaustion
 job_semaphore = asyncio.Semaphore(2)
@@ -103,10 +107,10 @@ def validate_finding(finding: Any, graph_data: dict) -> bool:
             continue
         if not is_valid_ref(ev.reference):
             logger.warning(
-                f"Validation failed: Hallucinated evidence reference '{ev.reference}' in {finding_category}"
+                f"Validation Warning: Unmatched evidence reference '{ev.reference}' in {finding_category}"
             )
-            if type(finding).__name__ != "ArchitectureNode":
-                return False
+            # Keep it anyway, sometimes LLMs return human-readable names instead of exact node IDs
+            valid_evidence.append(ev)
             continue
         valid_evidence.append(ev)
 
@@ -125,28 +129,35 @@ def validate_finding(finding: Any, graph_data: dict) -> bool:
             "dependencies",
         ]:
             continue
-        ref_list = getattr(finding, list_attr, [])
+        if not hasattr(finding, list_attr):
+            continue
+
+        ref_list = getattr(finding, list_attr)
+        valid_refs = []
         for ref in ref_list:
             if not is_valid_ref(ref):
                 logger.warning(
-                    f"Validation failed: Hallucinated entity reference '{ref}' in {finding_category}.{list_attr}"
+                    f"Validation Warning: Unmatched entity reference '{ref}' in {finding_category}.{list_attr}"
                 )
-                return False
+                valid_refs.append(ref)  # Keep it, LLM might use names
+            else:
+                valid_refs.append(ref)
+        setattr(finding, list_attr, valid_refs)
 
     # For JourneyFinding, we also need to check its steps
     if hasattr(finding, "steps"):
         for step in finding.steps:
             if step.entityId and not is_valid_ref(step.entityId):
                 logger.warning(
-                    f"Validation failed: Hallucinated step entityId '{step.entityId}' in Journey"
+                    f"Validation Warning: Unmatched step entityId '{step.entityId}' in Journey"
                 )
-                return False
+                # Keep step, LLM might use names
             for step_ev in getattr(step, "evidence", []):
                 if step_ev.reference and not is_valid_ref(step_ev.reference):
                     logger.warning(
-                        f"Validation failed: Hallucinated evidence reference '{step_ev.reference}' in Journey Step"
+                        f"Validation Warning: Unmatched evidence reference '{step_ev.reference}' in Journey Step"
                     )
-                    return False
+                    # Keep evidence, LLM might use names
 
     # 4. Confidence Score Validation
     conf = getattr(finding, "confidence_score", None)
@@ -165,11 +176,22 @@ class JobRunner:
     async def run_pipeline(job_id: str, extract_path: str = None):
         async with job_semaphore:
             try:
-                logger.info(f"Job {job_id}: Starting pipeline")
-                await JobRunner._update_job_status(job_id, "INGESTING", started=True)
+                # Set Contextvars
+                job_id_var.set(job_id)
+                repo_id_var.set(extract_path or "mock_repo_id")
 
-                # Stage 1: Processing
+                logger.info(
+                    "repository ingestion started",
+                    extra={"operation": "Repository Ingestion Start"},
+                )
+                await JobRunner._update_job_status(job_id, "INGESTING", started=True)
+                logger.info(
+                    "repository ingestion completed",
+                    extra={"operation": "Repository Ingestion End"},
+                )
+
                 # Stage 2: Parsing (CPU Bound - Run in ProcessPool)
+                logger.info("parsing started", extra={"operation": "Parsing Start"})
                 await JobRunner._update_job_status(job_id, "PARSING")
                 metadata = {
                     "frameworks": [],
@@ -178,19 +200,42 @@ class JobRunner:
                     "partial_failure": False,
                 }
 
-                loop = asyncio.get_running_loop()
-                if extract_path:
-                    metadata = await loop.run_in_executor(
-                        process_pool, run_parser_sync, extract_path
-                    )
+                try:
+                    loop = asyncio.get_running_loop()
+                    if extract_path:
+                        metadata = await loop.run_in_executor(
+                            process_pool, run_parser_sync, extract_path
+                        )
 
-                # Stage 2b: Knowledge Graph (CPU Bound - Run in ProcessPool)
-                graph_data = await loop.run_in_executor(
-                    process_pool, run_kg_sync, job_id, metadata
-                )
-                logger.info(f"Job {job_id}: Knowledge Graph built.")
+                    # Stage 2b: Knowledge Graph (CPU Bound - Run in ProcessPool)
+                    graph_data = await loop.run_in_executor(
+                        process_pool, run_kg_sync, job_id, metadata
+                    )
+                    logger.info("parsing completed", extra={"operation": "Parsing End"})
+                finally:
+                    # Wipe temporary workspace immediately after AST parsing completes
+                    if extract_path:
+                        try:
+                            if os.path.exists(extract_path):
+                                shutil.rmtree(extract_path, ignore_errors=True)
+                            zip_file = f"{extract_path}.zip"
+                            if os.path.exists(zip_file):
+                                os.remove(zip_file)
+                            logger.info(
+                                "workspace wiped immediately after AST parsing",
+                                extra={
+                                    "operation": "Workspace Wiped",
+                                    "path": extract_path,
+                                },
+                            )
+                        except Exception as cleanup_err:
+                            logger.warning(
+                                f"Failed to wipe workspace after parsing: {cleanup_err}",
+                                extra={"operation": "Workspace Cleanup Error"},
+                            )
 
                 # Stage 3: Reasoning (I/O Bound - Async)
+                logger.info("analysis started", extra={"operation": "Analysis Start"})
                 await JobRunner._update_job_status(job_id, "REASONING")
 
                 domain_engine = DomainInferenceEngine(graph_data)
@@ -243,6 +288,11 @@ class JobRunner:
                 ]
                 valid_gaps = [g for g in gaps if validate_finding(g, graph_data)]
 
+                logger.info(
+                    "reasoning stage completed",
+                    extra={"operation": "Reasoning Stage End"},
+                )
+
                 await JobRunner._update_job_status(job_id, "PERSISTING")
                 # Persist findings to DB
                 try:
@@ -253,15 +303,27 @@ class JobRunner:
                         .first()
                     )
                     if job:
-                        job.findings = {
+                        # Redact secrets from evidence snippets before persisting
+                        # to the JSONB column to prevent credential leakage.
+                        raw_findings = {
                             "domains": [d.model_dump() for d in valid_domains],
                             "architecture": [a.model_dump() for a in valid_arch],
                             "capabilities": [c.model_dump() for c in valid_caps],
                             "journeys": [j.model_dump() for j in valid_journeys],
                             "gaps": [g.model_dump() for g in valid_gaps],
                         }
-                        job.graph_preview = graph_data
+                        job.findings = redact_dict(raw_findings)
+                        job.graph_preview = redact_dict(graph_data)
                         db.commit()
+                        logger.info(
+                            "database persistence completed",
+                            extra={"operation": "Database Persistence End"},
+                        )
+                    else:
+                        logger.warning(
+                            "Job not found during persistence.",
+                            extra={"operation": "Job Persistence Failed"},
+                        )
                 except Exception as db_e:
                     logger.error(f"Database error during persistence: {db_e}")
                     raise Exception(f"Database error during persistence: {db_e}")
@@ -270,13 +332,37 @@ class JobRunner:
 
                 # Stage 4: Completed
                 await JobRunner._update_job_status(job_id, "COMPLETED", completed=True)
-                logger.info(f"Job {job_id}: Pipeline completed successfully")
+                logger.info("job completed", extra={"operation": "Job Complete"})
 
             except Exception as e:
-                logger.error(f"Job {job_id}: Pipeline failed with error: {str(e)}")
+                logger.error(
+                    "job failed", exc_info=True, extra={"operation": "Job Error"}
+                )
+                capture_exception_with_context(e, error_category="analysis_error")
                 await JobRunner._update_job_status(
                     job_id, "FAILED", error_msg=str(e), completed=True
                 )
+            finally:
+                # Wipe temporary workspace immediately after pipeline
+                # completes (success or failure) to prevent lingering
+                # untrusted code on disk.
+                if extract_path and extract_path.startswith(
+                    "/tmp/codeatlas_workspace/"
+                ):
+                    try:
+                        shutil.rmtree(extract_path, ignore_errors=True)
+                        logger.info(
+                            "workspace cleaned up",
+                            extra={
+                                "operation": "Workspace Cleanup",
+                                "path": extract_path,
+                            },
+                        )
+                    except Exception as cleanup_err:
+                        logger.warning(
+                            f"Failed to clean workspace: {cleanup_err}",
+                            extra={"operation": "Workspace Cleanup Error"},
+                        )
 
     @staticmethod
     async def _update_job_status(

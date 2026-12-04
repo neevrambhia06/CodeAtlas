@@ -1,0 +1,120 @@
+export const meta = {
+  title: 'Stop SQL injection in Python',
+  description: 'Replace SQL built from strings with parameters, in raw drivers and SQLAlchemy.',
+  stack: 'Python · psycopg · SQLAlchemy',
+};
+
+CodeAtlas flags **SQL built from user input** when a query is put together with an f-string, `%` or `+`, and part of it comes from a request. Whoever sends that request can rewrite the query: read other people's rows, or delete them.
+
+The fix is the same in every driver: send the values separately from the SQL, as parameters.
+
+## Find the query
+
+Open the finding. Its evidence shows the line that builds the query and the route the value comes from:
+
+```text
+app/db.py:18  find_bookings
+  Called from GET /bookings with the ?email= query parameter.
+  Builds the WHERE clause with an f-string.
+```
+
+## Use parameters with a raw driver
+
+With psycopg (or sqlite3, or any DB-API driver), put a placeholder in the SQL and pass the values as the second argument. The driver sends them apart from the query, so they can never become SQL:
+
+<Fix file="app/db.py">
+
+```python
+def find_bookings(conn, email):
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT * FROM bookings WHERE email = '{email}'")
+        return cur.fetchall()
+```
+
+```python
+def find_bookings(conn, email):
+    with conn.cursor() as cur:
+        cur.execute("SELECT * FROM bookings WHERE email = %s", (email,))
+        return cur.fetchall()
+```
+
+</Fix>
+
+<Callout tone="warning">
+`cur.execute("... = %s" % email)` looks like a parameter but isn't: `%` formats the string before the driver sees it. The values must go in the second argument.
+</Callout>
+
+psycopg uses `%s`. sqlite3 uses `?`. Both take a tuple, even for one value: `(email,)`.
+
+## Use bound parameters with SQLAlchemy
+
+`text()` with an f-string is just as unsafe. Name the parameter in the SQL and pass it to `execute`:
+
+<Fix file="app/reports.py">
+
+```python
+from sqlalchemy import text
+
+def bookings_since(session, day):
+    sql = text(f"SELECT * FROM bookings WHERE created_at >= '{day}'")
+    return session.execute(sql).all()
+```
+
+```python
+from sqlalchemy import text
+
+def bookings_since(session, day):
+    sql = text("SELECT * FROM bookings WHERE created_at >= :day")
+    return session.execute(sql, {"day": day}).all()
+```
+
+</Fix>
+
+Better still, use the query builder, which always binds its values:
+
+```python
+from sqlalchemy import select
+
+stmt = select(Booking).where(Booking.created_at >= day)
+rows = session.scalars(stmt).all()
+```
+
+## Allow-list what can't be a parameter
+
+Parameters only work for values. Table names, column names and sort direction can't be parameters, so pick them from a fixed list instead of passing user input through:
+
+<Fix file="app/db.py">
+
+```python
+def list_bookings(conn, sort):
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT * FROM bookings ORDER BY {sort}")
+        return cur.fetchall()
+```
+
+```python
+SORTABLE = {"date": "created_at", "name": "guest_name"}
+
+def list_bookings(conn, sort):
+    column = SORTABLE.get(sort, "created_at")
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT * FROM bookings ORDER BY {column}")
+        return cur.fetchall()
+```
+
+</Fix>
+
+The f-string is safe here because `column` can only ever be one of the values in `SORTABLE`.
+
+## Test it
+
+Add a test that sends a classic injection and checks it's treated as plain text:
+
+```python
+def test_email_is_not_sql(conn):
+    assert find_bookings(conn, "' OR '1'='1") == []
+```
+
+## Re-scan
+
+Push the fix and press **Re-scan**. If a finding remains, its evidence names the query that's still built from a string.
