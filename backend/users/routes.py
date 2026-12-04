@@ -37,7 +37,11 @@ def get_current_user_profile(
         "organization_id": getattr(db_user, "organization_id", "org-default"),
         "auth_provider": db_user.auth_provider,
         "consent_given": getattr(db_user, "consent_given", False),
-        "consent_timestamp": db_user.consent_timestamp.isoformat() if getattr(db_user, "consent_timestamp", None) else None,
+        "consent_timestamp": (
+            db_user.consent_timestamp.isoformat()
+            if getattr(db_user, "consent_timestamp", None)
+            else None
+        ),
         "consent_version": getattr(db_user, "consent_version", "v1.0"),
         "created_at": db_user.created_at.isoformat() if db_user.created_at else None,
     }
@@ -71,11 +75,18 @@ def delete_user_account_and_all_data(
         # 1. Identify owned repositories
         # Repositories created by user or, for Owners/Admins, org-scoped repos
         if db_user.role in ("Admin", "Organization Owner"):
-            owned_repos = db.query(Repository).filter(
-                (Repository.user_id == user_id) | (Repository.organization_id == org_id)
-            ).all()
+            owned_repos = (
+                db.query(Repository)
+                .filter(
+                    (Repository.user_id == user_id)
+                    | (Repository.organization_id == org_id)
+                )
+                .all()
+            )
         else:
-            owned_repos = db.query(Repository).filter(Repository.user_id == user_id).all()
+            owned_repos = (
+                db.query(Repository).filter(Repository.user_id == user_id).all()
+            )
 
         repo_ids = [r.repo_id for r in owned_repos]
 

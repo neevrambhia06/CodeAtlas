@@ -59,10 +59,10 @@ from core.sanitizer import (
     sanitize_data_structure,
 )
 
-
 # ---------------------------------------------------------------------------
 # Database & TestClient Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(scope="module")
 def test_db_engine():
@@ -77,7 +77,9 @@ def test_db_engine():
 
 @pytest.fixture(scope="function")
 def db_session(test_db_engine):
-    TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=test_db_engine)
+    TestingSession = sessionmaker(
+        autocommit=False, autoflush=False, bind=test_db_engine
+    )
     session = TestingSession()
     for table in reversed(Base.metadata.sorted_tables):
         session.execute(table.delete())
@@ -111,6 +113,7 @@ def make_headers(user_id: str, role: str, org_id: str) -> dict:
 # 1. OpenRouter Zero Data Retention (ZDR) & Privacy Tests
 # ===========================================================================
 
+
 class TestOpenRouterZeroDataRetention:
 
     @pytest.mark.anyio
@@ -123,13 +126,15 @@ class TestOpenRouterZeroDataRetention:
                 {
                     "message": {
                         "role": "assistant",
-                        "content": json.dumps({
-                            "label": "Fintech Core",
-                            "confidence_score": 0.95,
-                            "reasoning_summary": "Inferred from ledger services.",
-                            "evidence": [],
-                            "status": "Confirmed",
-                        }),
+                        "content": json.dumps(
+                            {
+                                "label": "Fintech Core",
+                                "confidence_score": 0.95,
+                                "reasoning_summary": "Inferred from ledger services.",
+                                "evidence": [],
+                                "status": "Confirmed",
+                            }
+                        ),
                     }
                 }
             ],
@@ -168,9 +173,9 @@ class TestOpenRouterZeroDataRetention:
 
         # ZERO DATA RETENTION ENFORCEMENT
         assert "provider" in payload
-        assert payload["provider"].get("data_collection") == "deny", (
-            "OpenRouter request MUST enforce data_collection='deny' to guarantee Zero Data Retention"
-        )
+        assert (
+            payload["provider"].get("data_collection") == "deny"
+        ), "OpenRouter request MUST enforce data_collection='deny' to guarantee Zero Data Retention"
 
         # Headers check
         headers = req["headers"]
@@ -196,11 +201,14 @@ class TestOpenRouterZeroDataRetention:
             "usage": {"prompt_tokens": 50, "completion_tokens": 20, "total_tokens": 70},
         }
 
-        secret_source_code = "const PRIVATE_API_KEY = 'super_secret_internal_token_xyz';"
+        secret_source_code = (
+            "const PRIVATE_API_KEY = 'super_secret_internal_token_xyz';"
+        )
         prompt = f"Analyze source code: {secret_source_code}"
 
         with patch("httpx.AsyncClient.post", AsyncMock(return_value=mock_response)):
             import logging
+
             with caplog.at_level(logging.INFO):
                 await LLMProvider.call_llm(prompt, {"nodes": [], "edges": []})
 
@@ -219,7 +227,13 @@ class TestOpenRouterZeroDataRetention:
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
-            "choices": [{"message": {"content": '{"label": "Clean", "confidence_score": 1.0, "status": "Confirmed"}'}}],
+            "choices": [
+                {
+                    "message": {
+                        "content": '{"label": "Clean", "confidence_score": 1.0, "status": "Confirmed"}'
+                    }
+                }
+            ],
             "usage": {},
         }
 
@@ -233,7 +247,11 @@ class TestOpenRouterZeroDataRetention:
         raw_aws_key = "AKIAIOSFODNN7EXAMPLE"
         context_with_secret = {
             "nodes": [
-                {"id": "n1", "label": f"Config[AWS_ACCESS_KEY_ID={raw_aws_key}]", "type": "MODULE"}
+                {
+                    "id": "n1",
+                    "label": f"Config[AWS_ACCESS_KEY_ID={raw_aws_key}]",
+                    "type": "MODULE",
+                }
             ],
             "edges": [],
         }
@@ -249,6 +267,7 @@ class TestOpenRouterZeroDataRetention:
 # ===========================================================================
 # 2. Stored XSS & Sanitization Tests
 # ===========================================================================
+
 
 class TestStoredXSSAndSanitization:
 
@@ -279,15 +298,16 @@ class TestStoredXSSAndSanitization:
         assert sanitize_csv_cell("@SUM(A1:A10)") == "'@SUM(A1:A10)"
         assert sanitize_csv_cell("\tTabPrefixed") == "'\tTabPrefixed"
         # Normal strings are not altered with single quotes
-        assert sanitize_csv_cell("Legitimate Capability Name") == "Legitimate Capability Name"
+        assert (
+            sanitize_csv_cell("Legitimate Capability Name")
+            == "Legitimate Capability Name"
+        )
 
     def test_sanitize_data_structure_recursive(self):
         """Nested dictionaries and lists have all string values HTML-escaped."""
         nested = {
             "title": "<b>Bold Title</b>",
-            "items": [
-                {"name": "<script>alert(1)</script>", "code": "alert('test')"}
-            ],
+            "items": [{"name": "<script>alert(1)</script>", "code": "alert('test')"}],
         }
         clean = sanitize_data_structure(nested)
         assert clean["title"] == "&lt;b&gt;Bold Title&lt;/b&gt;"
@@ -297,6 +317,7 @@ class TestStoredXSSAndSanitization:
 # ===========================================================================
 # 3. Secure Report Exports Tests
 # ===========================================================================
+
 
 class TestSecureReportExports:
 
@@ -364,7 +385,9 @@ class TestSecureReportExports:
 
     def test_unauthenticated_export_blocked(self, client):
         """POST /reports/export without credentials returns HTTP 401."""
-        res = client.post("/reports/export", json={"job_id": self.job_alpha_id, "format": "markdown"})
+        res = client.post(
+            "/reports/export", json={"job_id": self.job_alpha_id, "format": "markdown"}
+        )
         assert res.status_code == 401
 
     def test_idor_cross_tenant_export_blocked(self, client):
@@ -393,7 +416,10 @@ class TestSecureReportExports:
         content = res.text
         # Ensure raw <script> does not appear unescaped
         assert "<script>alert('xss-func')</script>" not in content
-        assert "&lt;script&gt;alert(&#x27;xss-func&#x27;)&lt;/script&gt;" in content or "&lt;script&gt;" in content
+        assert (
+            "&lt;script&gt;alert(&#x27;xss-func&#x27;)&lt;/script&gt;" in content
+            or "&lt;script&gt;" in content
+        )
         # Ensure dangerous img tag is escaped
         assert "<img src=x" not in content
         assert "&lt;img" in content
@@ -449,7 +475,9 @@ class TestSecureReportExports:
         assert "<script>" not in res_download.text
 
         # 3. Tampered signature is rejected with HTTP 401
-        tampered_url = download_path.replace("signature=", "signature=tampered_bad_sig_")
+        tampered_url = download_path.replace(
+            "signature=", "signature=tampered_bad_sig_"
+        )
         res_tampered = client.get(tampered_url)
         assert res_tampered.status_code == 401
 

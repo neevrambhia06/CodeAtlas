@@ -23,10 +23,13 @@ from core.sanitizer import (
 
 router = APIRouter()
 
+
 def _get_report_signing_secret() -> str:
     secret = os.getenv("REPORT_SIGNING_SECRET") or os.getenv("JWT_SECRET")
     if not secret:
-        raise RuntimeError("JWT_SECRET or REPORT_SIGNING_SECRET is required for report signatures.")
+        raise RuntimeError(
+            "JWT_SECRET or REPORT_SIGNING_SECRET is required for report signatures."
+        )
     return secret
 
 
@@ -35,7 +38,9 @@ class ReportExportRequest(BaseModel):
     format: str = "markdown"  # "markdown", "html", "csv", "json"
 
 
-def _generate_report_signature(job_id: str, org_id: str, fmt: str, expires_at: int) -> str:
+def _generate_report_signature(
+    job_id: str, org_id: str, fmt: str, expires_at: int
+) -> str:
     """Generate tamper-proof HMAC signature for short-lived download URLs."""
     message = f"{job_id}:{org_id}:{fmt}:{expires_at}".encode("utf-8")
     secret = _get_report_signing_secret()
@@ -76,9 +81,13 @@ def _build_markdown_report(job: AnalysisJob) -> str:
     domains = findings.get("domains", [])
     if domains:
         for d in domains:
-            name = sanitize_markdown_text(d.get("name") or d.get("category") or "Unknown Domain")
+            name = sanitize_markdown_text(
+                d.get("name") or d.get("category") or "Unknown Domain"
+            )
             conf = d.get("confidence_score") or d.get("confidence") or "N/A"
-            summary = sanitize_markdown_text(d.get("reasoning_summary") or d.get("description") or "")
+            summary = sanitize_markdown_text(
+                d.get("reasoning_summary") or d.get("description") or ""
+            )
             lines.append(f"### {name} (Confidence: {conf})")
             lines.append(f"{summary}\n")
     else:
@@ -88,10 +97,16 @@ def _build_markdown_report(job: AnalysisJob) -> str:
     capabilities = findings.get("capabilities", [])
     if capabilities:
         for c in capabilities:
-            name = sanitize_markdown_text(c.get("name") or c.get("category") or "Unknown")
+            name = sanitize_markdown_text(
+                c.get("name") or c.get("category") or "Unknown"
+            )
             conf = c.get("confidence_score") or c.get("confidence") or "N/A"
-            status = sanitize_markdown_text(c.get("implementationStatus") or c.get("status") or "")
-            summary = sanitize_markdown_text(c.get("reasoning_summary") or c.get("description") or "")
+            status = sanitize_markdown_text(
+                c.get("implementationStatus") or c.get("status") or ""
+            )
+            summary = sanitize_markdown_text(
+                c.get("reasoning_summary") or c.get("description") or ""
+            )
             lines.append(f"### {name} [{status}] (Confidence: {conf})")
             lines.append(f"{summary}\n")
             evidences = c.get("evidence", [])
@@ -111,7 +126,9 @@ def _build_markdown_report(job: AnalysisJob) -> str:
     if journeys:
         for j in journeys:
             name = sanitize_markdown_text(j.get("name") or j.get("label") or "Journey")
-            summary = sanitize_markdown_text(j.get("description") or j.get("reasoning_summary") or "")
+            summary = sanitize_markdown_text(
+                j.get("description") or j.get("reasoning_summary") or ""
+            )
             lines.append(f"### {name}")
             lines.append(f"{summary}\n")
     else:
@@ -121,9 +138,15 @@ def _build_markdown_report(job: AnalysisJob) -> str:
     gaps = findings.get("gaps", [])
     if gaps:
         for g in gaps:
-            title = sanitize_markdown_text(g.get("title") or g.get("category") or "Logic Gap")
-            sev = sanitize_markdown_text(g.get("severity") or g.get("status") or "Medium")
-            impact = sanitize_markdown_text(g.get("impact") or g.get("reasoning_summary") or "")
+            title = sanitize_markdown_text(
+                g.get("title") or g.get("category") or "Logic Gap"
+            )
+            sev = sanitize_markdown_text(
+                g.get("severity") or g.get("status") or "Medium"
+            )
+            impact = sanitize_markdown_text(
+                g.get("impact") or g.get("reasoning_summary") or ""
+            )
             lines.append(f"### ⚠ {title} (Severity: {sev})")
             lines.append(f"{impact}\n")
     else:
@@ -174,15 +197,23 @@ def _build_html_report(job: AnalysisJob) -> str:
     if capabilities:
         for c in capabilities:
             cname = escape_html_text(c.get("name") or c.get("category") or "Unknown")
-            cstat = escape_html_text(c.get("implementationStatus") or c.get("status") or "")
-            cdesc = escape_html_text(c.get("reasoning_summary") or c.get("description") or "")
-            html_parts.append(f"    <h3>{cname} <span class='badge'>{cstat}</span></h3>")
+            cstat = escape_html_text(
+                c.get("implementationStatus") or c.get("status") or ""
+            )
+            cdesc = escape_html_text(
+                c.get("reasoning_summary") or c.get("description") or ""
+            )
+            html_parts.append(
+                f"    <h3>{cname} <span class='badge'>{cstat}</span></h3>"
+            )
             html_parts.append(f"    <p>{cdesc}</p>")
             for ev in c.get("evidence", []):
                 ref = escape_html_text(ev.get("reference", ""))
                 stype = escape_html_text(ev.get("source_type", ""))
                 desc = escape_html_text(ev.get("snippet_or_description", ""))
-                html_parts.append(f"    <div class='evidence'>[{stype}] {ref} - {desc}</div>")
+                html_parts.append(
+                    f"    <div class='evidence'>[{stype}] {ref} - {desc}</div>"
+                )
     else:
         html_parts.append("    <p><em>No capabilities recorded.</em></p>")
 
@@ -190,9 +221,13 @@ def _build_html_report(job: AnalysisJob) -> str:
     gaps = findings.get("gaps", [])
     if gaps:
         for g in gaps:
-            gtitle = escape_html_text(g.get("title") or g.get("category") or "Logic Gap")
+            gtitle = escape_html_text(
+                g.get("title") or g.get("category") or "Logic Gap"
+            )
             gsev = escape_html_text(g.get("severity") or g.get("status") or "Warning")
-            gimpact = escape_html_text(g.get("impact") or g.get("reasoning_summary") or "")
+            gimpact = escape_html_text(
+                g.get("impact") or g.get("reasoning_summary") or ""
+            )
             html_parts.append(f"    <div class='gap'>")
             html_parts.append(f"      <h3>⚠ {gtitle} (Severity: {gsev})</h3>")
             html_parts.append(f"      <p>{gimpact}</p>")
@@ -217,7 +252,9 @@ def _build_csv_report(job: AnalysisJob) -> str:
         name = sanitize_csv_cell(d.get("name") or d.get("category") or "Unknown")
         conf = sanitize_csv_cell(d.get("confidence_score") or d.get("confidence") or "")
         stat = sanitize_csv_cell(d.get("status", "Confirmed"))
-        details = sanitize_csv_cell(d.get("reasoning_summary") or d.get("description") or "")
+        details = sanitize_csv_cell(
+            d.get("reasoning_summary") or d.get("description") or ""
+        )
         rows.append(f'"{t}","{name}","{conf}","{stat}","{details}"')
 
     # Capabilities
@@ -226,7 +263,9 @@ def _build_csv_report(job: AnalysisJob) -> str:
         name = sanitize_csv_cell(c.get("name") or c.get("category") or "Unknown")
         conf = sanitize_csv_cell(c.get("confidence_score") or c.get("confidence") or "")
         stat = sanitize_csv_cell(c.get("implementationStatus") or c.get("status") or "")
-        details = sanitize_csv_cell(c.get("reasoning_summary") or c.get("description") or "")
+        details = sanitize_csv_cell(
+            c.get("reasoning_summary") or c.get("description") or ""
+        )
         rows.append(f'"{t}","{name}","{conf}","{stat}","{details}"')
 
         for ev in c.get("evidence", []):
@@ -243,7 +282,9 @@ def _build_csv_report(job: AnalysisJob) -> str:
         name = sanitize_csv_cell(j.get("name") or j.get("label") or "Journey")
         conf = sanitize_csv_cell("")
         stat = sanitize_csv_cell("Mapped")
-        details = sanitize_csv_cell(j.get("description") or j.get("reasoning_summary") or "")
+        details = sanitize_csv_cell(
+            j.get("description") or j.get("reasoning_summary") or ""
+        )
         rows.append(f'"{t}","{name}","{conf}","{stat}","{details}"')
 
     # Logic Gaps
@@ -278,6 +319,7 @@ def _stream_report(content: str, filename: str, media_type: str) -> StreamingRes
 # ---------------------------------------------------------------------------
 # API Routes
 # ---------------------------------------------------------------------------
+
 
 @router.get(
     "/analysis/{job_id}",
@@ -393,7 +435,9 @@ def get_logic_gaps(
 def get_report(
     request: Request,
     job_id: str,
-    format: Optional[str] = Query("json", description="Export format: json, markdown, html, csv"),
+    format: Optional[str] = Query(
+        "json", description="Export format: json, markdown, html, csv"
+    ),
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -412,13 +456,19 @@ def get_report(
 
     if fmt == "markdown":
         md = _build_markdown_report(job)
-        return _stream_report(md, f"codeatlas_report_{prefix}.md", "text/markdown; charset=utf-8")
+        return _stream_report(
+            md, f"codeatlas_report_{prefix}.md", "text/markdown; charset=utf-8"
+        )
     elif fmt == "html":
         doc = _build_html_report(job)
-        return _stream_report(doc, f"codeatlas_report_{prefix}.html", "text/html; charset=utf-8")
+        return _stream_report(
+            doc, f"codeatlas_report_{prefix}.html", "text/html; charset=utf-8"
+        )
     elif fmt == "csv":
         csv_data = _build_csv_report(job)
-        return _stream_report(csv_data, f"codeatlas_report_{prefix}.csv", "text/csv; charset=utf-8")
+        return _stream_report(
+            csv_data, f"codeatlas_report_{prefix}.csv", "text/csv; charset=utf-8"
+        )
 
     # Default: Sanitized JSON payload
     findings = sanitize_data_structure(job.findings or {})
@@ -466,20 +516,33 @@ def export_report(
 
     if fmt == "markdown":
         md = _build_markdown_report(job)
-        return _stream_report(md, f"codeatlas_report_{prefix}.md", "text/markdown; charset=utf-8")
+        return _stream_report(
+            md, f"codeatlas_report_{prefix}.md", "text/markdown; charset=utf-8"
+        )
     elif fmt == "html":
         doc = _build_html_report(job)
-        return _stream_report(doc, f"codeatlas_report_{prefix}.html", "text/html; charset=utf-8")
+        return _stream_report(
+            doc, f"codeatlas_report_{prefix}.html", "text/html; charset=utf-8"
+        )
     elif fmt == "csv":
         csv_data = _build_csv_report(job)
-        return _stream_report(csv_data, f"codeatlas_report_{prefix}.csv", "text/csv; charset=utf-8")
+        return _stream_report(
+            csv_data, f"codeatlas_report_{prefix}.csv", "text/csv; charset=utf-8"
+        )
     elif fmt == "json":
         clean_findings = sanitize_data_structure(job.findings or {})
         import json
+
         json_content = json.dumps(clean_findings, indent=2)
-        return _stream_report(json_content, f"codeatlas_report_{prefix}.json", "application/json; charset=utf-8")
+        return _stream_report(
+            json_content,
+            f"codeatlas_report_{prefix}.json",
+            "application/json; charset=utf-8",
+        )
     else:
-        raise HTTPException(status_code=400, detail=f"Unsupported export format: {payload.format}")
+        raise HTTPException(
+            status_code=400, detail=f"Unsupported export format: {payload.format}"
+        )
 
 
 @router.get(
@@ -489,7 +552,9 @@ def export_report(
 def generate_signed_report_url(
     request: Request,
     job_id: str,
-    format: Optional[str] = Query("markdown", description="Report format: markdown, html, csv"),
+    format: Optional[str] = Query(
+        "markdown", description="Report format: markdown, html, csv"
+    ),
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -541,17 +606,25 @@ def download_signed_report(
     fmt = format.lower().strip()
 
     if not _verify_report_signature(job_id, org_id, fmt, expires, signature):
-        raise HTTPException(status_code=401, detail="Invalid, tampered, or expired download signature")
+        raise HTTPException(
+            status_code=401, detail="Invalid, tampered, or expired download signature"
+        )
 
     prefix = job.job_id[:8]
     if fmt == "markdown":
         md = _build_markdown_report(job)
-        return _stream_report(md, f"codeatlas_report_{prefix}.md", "text/markdown; charset=utf-8")
+        return _stream_report(
+            md, f"codeatlas_report_{prefix}.md", "text/markdown; charset=utf-8"
+        )
     elif fmt == "html":
         doc = _build_html_report(job)
-        return _stream_report(doc, f"codeatlas_report_{prefix}.html", "text/html; charset=utf-8")
+        return _stream_report(
+            doc, f"codeatlas_report_{prefix}.html", "text/html; charset=utf-8"
+        )
     elif fmt == "csv":
         csv_data = _build_csv_report(job)
-        return _stream_report(csv_data, f"codeatlas_report_{prefix}.csv", "text/csv; charset=utf-8")
+        return _stream_report(
+            csv_data, f"codeatlas_report_{prefix}.csv", "text/csv; charset=utf-8"
+        )
     else:
         raise HTTPException(status_code=400, detail="Invalid report format")

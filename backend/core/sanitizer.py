@@ -7,7 +7,6 @@ import html
 import re
 from typing import Any, Dict, List, Union
 
-
 # Regex to detect dangerous HTML tags or javascript schemes
 _DANGEROUS_TAG_PATTERN = re.compile(
     r"<\s*(?:script|iframe|object|embed|svg|img|style|link|meta|applet|form|base)[^>]*>",
@@ -50,11 +49,17 @@ def sanitize_markdown_text(val: Any) -> str:
         return ""
     text = str(val)
     # Replace dangerous tags with HTML-escaped representations
-    text = _DANGEROUS_TAG_PATTERN.sub(lambda m: html.escape(m.group(0), quote=True), text)
+    text = _DANGEROUS_TAG_PATTERN.sub(
+        lambda m: html.escape(m.group(0), quote=True), text
+    )
     # Replace any elements with event handlers (e.g. <div onclick=...>) with escaped representation
-    text = _EVENT_HANDLER_PATTERN.sub(lambda m: html.escape(m.group(0), quote=True), text)
+    text = _EVENT_HANDLER_PATTERN.sub(
+        lambda m: html.escape(m.group(0), quote=True), text
+    )
     # Replace any elements with dangerous attribute protocols (e.g. <a href="javascript:...">)
-    text = _DANGEROUS_ATTR_PATTERN.sub(lambda m: html.escape(m.group(0), quote=True), text)
+    text = _DANGEROUS_ATTR_PATTERN.sub(
+        lambda m: html.escape(m.group(0), quote=True), text
+    )
     # Defang inline event handler attributes (e.g. onclick= -> defanged_click=)
     text = _EVENT_HANDLER_ATTR_PATTERN.sub(r"defanged_\1=", text)
     # Defang dangerous markdown link schemes [label](javascript:...)
@@ -103,7 +108,9 @@ def sanitize_evidence_item(evidence: Dict[str, Any]) -> Dict[str, Any]:
     if "reference" in clean and clean["reference"]:
         clean["reference"] = escape_html_text(clean["reference"])
     if "snippet_or_description" in clean and clean["snippet_or_description"]:
-        clean["snippet_or_description"] = escape_html_text(clean["snippet_or_description"])
+        clean["snippet_or_description"] = escape_html_text(
+            clean["snippet_or_description"]
+        )
     if "source_type" in clean and clean["source_type"]:
         clean["source_type"] = escape_html_text(clean["source_type"])
     return clean

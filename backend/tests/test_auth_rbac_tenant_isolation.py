@@ -60,10 +60,10 @@ from database.models import User, Repository, AnalysisJob, AuditLog
 from auth.auth_handler import sign_jwt, decode_jwt
 from auth.routes import get_password_hash, verify_password
 
-
 # ---------------------------------------------------------------------------
 # Database & Test Client Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(scope="module")
 def test_db_engine():
@@ -80,7 +80,9 @@ def test_db_engine():
 @pytest.fixture(scope="function")
 def db_session(test_db_engine):
     """Provide a clean database session for each test."""
-    TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=test_db_engine)
+    TestingSession = sessionmaker(
+        autocommit=False, autoflush=False, bind=test_db_engine
+    )
     session = TestingSession()
     # Clean tables
     for table in reversed(Base.metadata.sorted_tables):
@@ -95,6 +97,7 @@ def db_session(test_db_engine):
 @pytest.fixture(scope="function")
 def client(db_session):
     """FastAPI TestClient with overridden get_db dependency."""
+
     def override_get_db():
         try:
             yield db_session
@@ -110,6 +113,7 @@ def client(db_session):
 # ---------------------------------------------------------------------------
 # Helpers for Token Generation
 # ---------------------------------------------------------------------------
+
 
 def make_headers(user_id: str, role: str, org_id: str, email: str = "") -> dict:
     tokens = sign_jwt(user_id=user_id, role=role, organization_id=org_id, email=email)
@@ -128,6 +132,7 @@ def make_cookies(user_id: str, role: str, org_id: str, email: str = "") -> dict:
 # 1. Authentication & Session Security Tests
 # ===========================================================================
 
+
 class TestAuthenticationAndSessionSecurity:
 
     def test_argon2id_password_hashing(self):
@@ -141,8 +146,11 @@ class TestAuthenticationAndSessionSecurity:
     def test_bcrypt_backward_compatibility(self):
         """Legacy bcrypt hashes verify successfully via backward compatibility fallback."""
         import bcrypt
+
         plain = "legacy_bcrypt_secret"
-        bcrypt_hash = bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt(10)).decode("utf-8")
+        bcrypt_hash = bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt(10)).decode(
+            "utf-8"
+        )
         assert bcrypt_hash.startswith("$2b$")
         assert verify_password(plain, bcrypt_hash) is True
         assert verify_password("incorrect_guess", bcrypt_hash) is False
@@ -204,17 +212,26 @@ class TestAuthenticationAndSessionSecurity:
         assert data["role"] == "Developer"
 
         # Verify Cookies in response headers
-        set_cookie_headers = res.headers.get_list("set-cookie") if hasattr(res.headers, "get_list") else [res.headers.get("set-cookie", "")]
+        set_cookie_headers = (
+            res.headers.get_list("set-cookie")
+            if hasattr(res.headers, "get_list")
+            else [res.headers.get("set-cookie", "")]
+        )
         cookie_blob = "; ".join(set_cookie_headers)
         assert "access_token=" in cookie_blob
         assert "refresh_token=" in cookie_blob
         assert "HttpOnly" in cookie_blob
-        assert "SameSite=strict" in cookie_blob.lower() or "samesite=strict" in cookie_blob.lower()
+        assert (
+            "SameSite=strict" in cookie_blob.lower()
+            or "samesite=strict" in cookie_blob.lower()
+        )
 
     def test_refresh_token_rotation(self, client, db_session):
         """POST /auth/refresh accepts valid refresh token and issues fresh access token."""
         user_id = str(uuid.uuid4())
-        tokens = sign_jwt(user_id=user_id, role="Developer", organization_id="org_rotation")
+        tokens = sign_jwt(
+            user_id=user_id, role="Developer", organization_id="org_rotation"
+        )
 
         res = client.post(
             "/auth/refresh",
@@ -231,7 +248,9 @@ class TestAuthenticationAndSessionSecurity:
         res_missing = client.post("/auth/refresh")
         assert res_missing.status_code == 401
 
-        res_malformed = client.post("/auth/refresh", cookies={"refresh_token": "malformed.jwt.token"})
+        res_malformed = client.post(
+            "/auth/refresh", cookies={"refresh_token": "malformed.jwt.token"}
+        )
         assert res_malformed.status_code == 401
 
     def test_logout_clears_cookies(self, client):
@@ -268,6 +287,7 @@ class TestAuthenticationAndSessionSecurity:
 # 2. RBAC (Role-Based Access Control) Enforcement Tests
 # ===========================================================================
 
+
 class TestRBACEnforcement:
 
     def test_unauthenticated_requests_return_401(self, client, db_session):
@@ -298,7 +318,9 @@ class TestRBACEnforcement:
                 res = client.post(url)
             elif method == "DELETE":
                 res = client.delete(url)
-            assert res.status_code == 401, f"Expected 401 for unauthenticated {method} {url}, got {res.status_code}"
+            assert (
+                res.status_code == 401
+            ), f"Expected 401 for unauthenticated {method} {url}, got {res.status_code}"
 
     def test_viewer_role_cannot_upload_or_write(self, client):
         """Viewer role cannot trigger repository uploads (403 Forbidden)."""
@@ -306,7 +328,10 @@ class TestRBACEnforcement:
         res = client.post(
             "/repositories/upload",
             headers=viewer_headers,
-            data={"project_name": "Test", "repository_url": "https://github.com/org/repo"},
+            data={
+                "project_name": "Test",
+                "repository_url": "https://github.com/org/repo",
+            },
         )
         assert res.status_code == 403
         assert "Insufficient privileges" in res.text or res.status_code == 403
@@ -316,18 +341,24 @@ class TestRBACEnforcement:
         repo_id = str(uuid.uuid4())
         job_id = str(uuid.uuid4())
         repo = Repository(repo_id=repo_id, name="TestRepo", organization_id="org_1")
-        job = AnalysisJob(job_id=job_id, repo_id=repo_id, organization_id="org_1", status="COMPLETED")
+        job = AnalysisJob(
+            job_id=job_id, repo_id=repo_id, organization_id="org_1", status="COMPLETED"
+        )
         db_session.add_all([repo, job])
         db_session.commit()
 
         viewer_headers = make_headers("v1", "Viewer", "org_1")
 
         # Attempt reanalyze
-        res_reanalyze = client.post(f"/repositories/{repo_id}/reanalyze", headers=viewer_headers)
+        res_reanalyze = client.post(
+            f"/repositories/{repo_id}/reanalyze", headers=viewer_headers
+        )
         assert res_reanalyze.status_code == 403
 
         # Attempt delete job
-        res_delete = client.delete(f"/repositories/jobs/{job_id}", headers=viewer_headers)
+        res_delete = client.delete(
+            f"/repositories/jobs/{job_id}", headers=viewer_headers
+        )
         assert res_delete.status_code == 403
 
     def test_viewer_and_developer_cannot_access_admin_routes(self, client):
@@ -348,7 +379,9 @@ class TestRBACEnforcement:
     def test_developer_cannot_delete_jobs(self, client, db_session):
         """Developer role cannot delete jobs (requires Organization Owner or Admin)."""
         job_id = str(uuid.uuid4())
-        job = AnalysisJob(job_id=job_id, repo_id="r1", organization_id="org_1", status="COMPLETED")
+        job = AnalysisJob(
+            job_id=job_id, repo_id="r1", organization_id="org_1", status="COMPLETED"
+        )
         db_session.add(job)
         db_session.commit()
 
@@ -359,7 +392,9 @@ class TestRBACEnforcement:
     def test_owner_can_delete_own_org_job(self, client, db_session):
         """Organization Owner can delete analysis jobs belonging to their own organization."""
         job_id = str(uuid.uuid4())
-        job = AnalysisJob(job_id=job_id, repo_id="r1", organization_id="org_1", status="COMPLETED")
+        job = AnalysisJob(
+            job_id=job_id, repo_id="r1", organization_id="org_1", status="COMPLETED"
+        )
         db_session.add(job)
         db_session.commit()
 
@@ -384,6 +419,7 @@ class TestRBACEnforcement:
 # ===========================================================================
 # 3. Tenant Isolation & IDOR Prevention Tests
 # ===========================================================================
+
 
 class TestTenantIsolationAndIDOR:
 
@@ -443,60 +479,83 @@ class TestTenantIsolationAndIDOR:
         # Auth credentials for Org Alpha (User A) and Org Beta (User B)
         self.user_alpha_headers = make_headers("user_a", "Developer", self.org_alpha)
         self.user_beta_headers = make_headers("user_b", "Developer", self.org_beta)
-        self.owner_beta_headers = make_headers("owner_b", "Organization Owner", self.org_beta)
+        self.owner_beta_headers = make_headers(
+            "owner_b", "Organization Owner", self.org_beta
+        )
         self.admin_headers = make_headers("sysadmin", "Admin", "org_system")
 
     def test_idor_cross_tenant_repository_get_blocked(self, client):
         """User B from Org Beta cannot fetch Org Alpha's repository (403 Forbidden)."""
-        res = client.get(f"/repositories/{self.repo_alpha_id}", headers=self.user_beta_headers)
+        res = client.get(
+            f"/repositories/{self.repo_alpha_id}", headers=self.user_beta_headers
+        )
         assert res.status_code == 403
-        assert "Access denied: Resource does not belong to your organization" in res.text
+        assert (
+            "Access denied: Resource does not belong to your organization" in res.text
+        )
 
     def test_idor_cross_tenant_repository_reanalyze_blocked(self, client):
         """User B from Org Beta cannot trigger reanalysis on Org Alpha's repository (403 Forbidden)."""
-        res = client.post(f"/repositories/{self.repo_alpha_id}/reanalyze", headers=self.user_beta_headers)
+        res = client.post(
+            f"/repositories/{self.repo_alpha_id}/reanalyze",
+            headers=self.user_beta_headers,
+        )
         assert res.status_code == 403
         assert "Access denied" in res.text
 
     def test_idor_cross_tenant_job_status_blocked(self, client):
         """User B from Org Beta cannot read Org Alpha's analysis job status (403 Forbidden)."""
-        res = client.get(f"/repositories/jobs/{self.job_alpha_id}", headers=self.user_beta_headers)
+        res = client.get(
+            f"/repositories/jobs/{self.job_alpha_id}", headers=self.user_beta_headers
+        )
         assert res.status_code == 403
         assert "Access denied" in res.text
 
     def test_idor_cross_tenant_job_delete_blocked(self, client):
         """Org Beta Owner cannot delete Org Alpha's analysis job (403 Forbidden)."""
-        res = client.delete(f"/repositories/jobs/{self.job_alpha_id}", headers=self.owner_beta_headers)
+        res = client.delete(
+            f"/repositories/jobs/{self.job_alpha_id}", headers=self.owner_beta_headers
+        )
         assert res.status_code == 403
         assert "Access denied" in res.text
 
     def test_idor_cross_tenant_reasoning_analysis_blocked(self, client):
         """User B cannot access GET /analysis/{id} of Org Alpha's job (403 Forbidden)."""
-        res = client.get(f"/analysis/{self.job_alpha_id}", headers=self.user_beta_headers)
+        res = client.get(
+            f"/analysis/{self.job_alpha_id}", headers=self.user_beta_headers
+        )
         assert res.status_code == 403
         assert "Access denied" in res.text
 
     def test_idor_cross_tenant_capabilities_blocked(self, client):
         """User B cannot access GET /capabilities/{id} of Org Alpha's job (403 Forbidden)."""
-        res = client.get(f"/capabilities/{self.job_alpha_id}", headers=self.user_beta_headers)
+        res = client.get(
+            f"/capabilities/{self.job_alpha_id}", headers=self.user_beta_headers
+        )
         assert res.status_code == 403
         assert "Access denied" in res.text
 
     def test_idor_cross_tenant_journeys_blocked(self, client):
         """User B cannot access GET /journeys/{id} of Org Alpha's job (403 Forbidden)."""
-        res = client.get(f"/journeys/{self.job_alpha_id}", headers=self.user_beta_headers)
+        res = client.get(
+            f"/journeys/{self.job_alpha_id}", headers=self.user_beta_headers
+        )
         assert res.status_code == 403
         assert "Access denied" in res.text
 
     def test_idor_cross_tenant_logic_gaps_blocked(self, client):
         """User B cannot access GET /logic-gaps/{id} of Org Alpha's job (403 Forbidden)."""
-        res = client.get(f"/logic-gaps/{self.job_alpha_id}", headers=self.user_beta_headers)
+        res = client.get(
+            f"/logic-gaps/{self.job_alpha_id}", headers=self.user_beta_headers
+        )
         assert res.status_code == 403
         assert "Access denied" in res.text
 
     def test_idor_cross_tenant_reports_blocked(self, client):
         """User B cannot access GET /reports/{id} of Org Alpha's job (403 Forbidden)."""
-        res = client.get(f"/reports/{self.job_alpha_id}", headers=self.user_beta_headers)
+        res = client.get(
+            f"/reports/{self.job_alpha_id}", headers=self.user_beta_headers
+        )
         assert res.status_code == 403
         assert "Access denied" in res.text
 
@@ -539,14 +598,20 @@ class TestTenantIsolationAndIDOR:
 
     def test_admin_cross_tenant_access_override(self, client):
         """Admin role can access Org Alpha and Org Beta resources for administrative purposes."""
-        res_repo = client.get(f"/repositories/{self.repo_alpha_id}", headers=self.admin_headers)
+        res_repo = client.get(
+            f"/repositories/{self.repo_alpha_id}", headers=self.admin_headers
+        )
         assert res_repo.status_code == 200
         assert res_repo.json()["repo_id"] == self.repo_alpha_id
 
-        res_analysis = client.get(f"/analysis/{self.job_alpha_id}", headers=self.admin_headers)
+        res_analysis = client.get(
+            f"/analysis/{self.job_alpha_id}", headers=self.admin_headers
+        )
         assert res_analysis.status_code == 200
         assert res_analysis.json()["job_id"] == self.job_alpha_id
 
-        res_report = client.get(f"/reports/{self.job_beta_id}", headers=self.admin_headers)
+        res_report = client.get(
+            f"/reports/{self.job_beta_id}", headers=self.admin_headers
+        )
         assert res_report.status_code == 200
         assert res_report.json()["job_id"] == self.job_beta_id

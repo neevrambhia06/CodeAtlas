@@ -8,8 +8,12 @@ from core.secret_validator import get_validated_jwt_secrets
 JWT_SECRET, JWT_REFRESH_SECRET = get_validated_jwt_secrets()
 
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_SECONDS = int(os.getenv("ACCESS_TOKEN_EXPIRE_SECONDS", 900))  # 15 minutes (short-lived)
-REFRESH_TOKEN_EXPIRE_SECONDS = int(os.getenv("REFRESH_TOKEN_EXPIRE_SECONDS", 604800))  # 7 days
+ACCESS_TOKEN_EXPIRE_SECONDS = int(
+    os.getenv("ACCESS_TOKEN_EXPIRE_SECONDS", 900)
+)  # 15 minutes (short-lived)
+REFRESH_TOKEN_EXPIRE_SECONDS = int(
+    os.getenv("REFRESH_TOKEN_EXPIRE_SECONDS", 604800)
+)  # 7 days
 
 
 def sign_jwt(
@@ -49,7 +53,9 @@ def sign_jwt(
 
     # Distinct signing secrets for access vs refresh tokens
     access_token = jwt.encode(access_payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
-    refresh_token = jwt.encode(refresh_payload, JWT_REFRESH_SECRET, algorithm=JWT_ALGORITHM)
+    refresh_token = jwt.encode(
+        refresh_payload, JWT_REFRESH_SECRET, algorithm=JWT_ALGORITHM
+    )
 
     return {
         "access_token": access_token,

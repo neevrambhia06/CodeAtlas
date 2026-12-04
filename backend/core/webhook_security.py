@@ -25,7 +25,9 @@ def compute_hmac_sha256(secret: str, payload: bytes) -> str:
     return hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
 
 
-def verify_github_signature(raw_body: bytes, signature_header: Optional[str], secret: str) -> bool:
+def verify_github_signature(
+    raw_body: bytes, signature_header: Optional[str], secret: str
+) -> bool:
     """
     Verify GitHub X-Hub-Signature-256 header (format: sha256=<hex>).
     Uses constant-time comparison.
@@ -37,7 +39,7 @@ def verify_github_signature(raw_body: bytes, signature_header: Optional[str], se
     if not signature_header.startswith(prefix):
         return False
 
-    received_sig = signature_header[len(prefix):].strip()
+    received_sig = signature_header[len(prefix) :].strip()
     expected_sig = compute_hmac_sha256(secret, raw_body)
 
     return hmac.compare_digest(received_sig, expected_sig)
@@ -93,7 +95,9 @@ async def verify_github_webhook(request: Request) -> bytes:
     """
     secret = os.getenv("GITHUB_WEBHOOK_SECRET") or os.getenv("WEBHOOK_SECRET")
     if not secret:
-        logger.error("Webhook verification failed: GITHUB_WEBHOOK_SECRET is not configured.")
+        logger.error(
+            "Webhook verification failed: GITHUB_WEBHOOK_SECRET is not configured."
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Webhook signing secret not configured",
@@ -107,7 +111,11 @@ async def verify_github_webhook(request: Request) -> bytes:
         log_audit_event(
             "Anonymous",
             "webhook_rejected",
-            {"provider": "github", "reason": "missing_signature", "path": request.url.path},
+            {
+                "provider": "github",
+                "reason": "missing_signature",
+                "path": request.url.path,
+            },
             ip_address=client_ip,
         )
         raise HTTPException(
@@ -119,7 +127,11 @@ async def verify_github_webhook(request: Request) -> bytes:
         log_audit_event(
             "Anonymous",
             "webhook_rejected",
-            {"provider": "github", "reason": "invalid_signature", "path": request.url.path},
+            {
+                "provider": "github",
+                "reason": "invalid_signature",
+                "path": request.url.path,
+            },
             ip_address=client_ip,
         )
         raise HTTPException(
@@ -143,7 +155,9 @@ async def verify_timestamped_webhook(request: Request) -> bytes:
             detail="Webhook signing secret not configured",
         )
 
-    sig_header = request.headers.get("X-Signature") or request.headers.get("X-Hub-Signature-256")
+    sig_header = request.headers.get("X-Signature") or request.headers.get(
+        "X-Hub-Signature-256"
+    )
     ts_header = request.headers.get("X-Signature-Timestamp")
     raw_body = await request.body()
     client_ip = get_client_ip(request)
@@ -152,7 +166,11 @@ async def verify_timestamped_webhook(request: Request) -> bytes:
         log_audit_event(
             "Anonymous",
             "webhook_rejected",
-            {"provider": "generic", "reason": "missing_headers", "path": request.url.path},
+            {
+                "provider": "generic",
+                "reason": "missing_headers",
+                "path": request.url.path,
+            },
             ip_address=client_ip,
         )
         raise HTTPException(
@@ -160,7 +178,9 @@ async def verify_timestamped_webhook(request: Request) -> bytes:
             detail="Missing signature or timestamp header",
         )
 
-    is_valid, reason = verify_timestamped_signature(raw_body, sig_header, ts_header, secret)
+    is_valid, reason = verify_timestamped_signature(
+        raw_body, sig_header, ts_header, secret
+    )
     if not is_valid:
         log_audit_event(
             "Anonymous",
@@ -168,7 +188,11 @@ async def verify_timestamped_webhook(request: Request) -> bytes:
             {"provider": "generic", "reason": reason, "path": request.url.path},
             ip_address=client_ip,
         )
-        status_code = status.HTTP_401_UNAUTHORIZED if "expired" in reason or "missing" in reason else status.HTTP_403_FORBIDDEN
+        status_code = (
+            status.HTTP_401_UNAUTHORIZED
+            if "expired" in reason or "missing" in reason
+            else status.HTTP_403_FORBIDDEN
+        )
         raise HTTPException(
             status_code=status_code,
             detail=f"Webhook verification failed: {reason}",

@@ -11,11 +11,12 @@ import uuid
 
 # Use in-memory SQLite for testing to avoid touching production DB
 engine = create_engine(
-    "sqlite:///:memory:", 
+    "sqlite:///:memory:",
     connect_args={"check_same_thread": False},
-    poolclass=StaticPool
+    poolclass=StaticPool,
 )
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
 
 def override_get_db():
     try:
@@ -23,6 +24,7 @@ def override_get_db():
         yield db
     finally:
         db.close()
+
 
 def override_get_current_user():
     return {
@@ -32,10 +34,12 @@ def override_get_current_user():
         "organization_id": "org-default",
     }
 
+
 app.dependency_overrides[get_db] = override_get_db
 app.dependency_overrides[get_current_user] = override_get_current_user
 
 client = TestClient(app)
+
 
 @pytest.fixture(autouse=True)
 def setup_db():
@@ -47,20 +51,28 @@ def setup_db():
     app.dependency_overrides.pop(get_db, None)
     app.dependency_overrides.pop(get_current_user, None)
 
+
 from unittest.mock import patch
+
 
 def test_reanalyze_existing_project():
     repo_id = str(uuid.uuid4())
     job_id_1 = str(uuid.uuid4())
     db = TestingSessionLocal()
-    repo = Repository(repo_id=repo_id, name="TestRepo", url="https://github.com/example/repo")
-    job = AnalysisJob(job_id=job_id_1, repo_id=repo_id, project_name="TestRepo", status="COMPLETED")
+    repo = Repository(
+        repo_id=repo_id, name="TestRepo", url="https://github.com/example/repo"
+    )
+    job = AnalysisJob(
+        job_id=job_id_1, repo_id=repo_id, project_name="TestRepo", status="COMPLETED"
+    )
     db.add(repo)
     db.add(job)
     db.commit()
     db.close()
 
-    with patch('repositories.routes.clone_git_repository'), patch('repositories.routes.enqueue_job'):
+    with patch("repositories.routes.clone_git_repository"), patch(
+        "repositories.routes.enqueue_job"
+    ):
         response = client.post(f"/repositories/{repo_id}/reanalyze")
     assert response.status_code == 200
     data = response.json()
@@ -77,13 +89,18 @@ def test_reanalyze_existing_project():
     assert "QUEUED" in statuses
     db.close()
 
+
 def test_prevent_duplicate_reanalyze():
     repo_id = str(uuid.uuid4())
     job_id_1 = str(uuid.uuid4())
     db = TestingSessionLocal()
-    repo = Repository(repo_id=repo_id, name="TestRepo", url="https://github.com/example/repo")
+    repo = Repository(
+        repo_id=repo_id, name="TestRepo", url="https://github.com/example/repo"
+    )
     # First job is still running
-    job = AnalysisJob(job_id=job_id_1, repo_id=repo_id, project_name="TestRepo", status="REASONING")
+    job = AnalysisJob(
+        job_id=job_id_1, repo_id=repo_id, project_name="TestRepo", status="REASONING"
+    )
     db.add(repo)
     db.add(job)
     db.commit()
@@ -91,10 +108,13 @@ def test_prevent_duplicate_reanalyze():
 
     response = client.post(f"/repositories/{repo_id}/reanalyze")
     assert response.status_code == 400
-    assert response.json()["error"]["message"] == "Repository analysis is already in progress"
+    assert (
+        response.json()["error"]["message"]
+        == "Repository analysis is already in progress"
+    )
+
 
 def test_reanalyze_not_found():
     response = client.post(f"/repositories/invalid-repo-id/reanalyze")
     assert response.status_code == 404
     assert response.json()["error"]["message"] == "Repository not found"
-

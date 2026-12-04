@@ -12,7 +12,6 @@ import hmac
 import hashlib
 from typing import Tuple
 
-
 KNOWN_WEAK_PLACEHOLDERS = {
     "local_dev_jwt_secret_12345",
     "dev-secret",
@@ -32,6 +31,7 @@ KNOWN_WEAK_PLACEHOLDERS = {
 
 class SecretValidationError(RuntimeError):
     """Raised when secrets fail security validation rules."""
+
     pass
 
 
@@ -48,10 +48,9 @@ def validate_secret_entropy(secret: str, secret_name: str) -> None:
     clean_secret = str(secret).strip()
     normalized = clean_secret.lower()
 
-    is_test_env = (
-        os.getenv("ENVIRONMENT", "").lower() == "test"
-        or os.getenv("TESTING", "").lower() in ("true", "1")
-    )
+    is_test_env = os.getenv("ENVIRONMENT", "").lower() == "test" or os.getenv(
+        "TESTING", ""
+    ).lower() in ("true", "1")
 
     if not is_test_env:
         if normalized in KNOWN_WEAK_PLACEHOLDERS:

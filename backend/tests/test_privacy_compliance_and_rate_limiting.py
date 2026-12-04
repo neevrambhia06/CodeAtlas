@@ -35,6 +35,7 @@ def db_session():
 @pytest.fixture
 def client(db_session):
     """Provide a TestClient connected to the in-memory database."""
+
     def override_get_db():
         try:
             yield db_session
@@ -47,7 +48,9 @@ def client(db_session):
     app.dependency_overrides.clear()
 
 
-def make_headers(user_id: str, role: str = "Developer", org_id: str = "org-test", email: str = "") -> dict:
+def make_headers(
+    user_id: str, role: str = "Developer", org_id: str = "org-test", email: str = ""
+) -> dict:
     tokens = sign_jwt(user_id=user_id, role=role, organization_id=org_id, email=email)
     return {"Authorization": f"Bearer {tokens['access_token']}"}
 
@@ -55,6 +58,7 @@ def make_headers(user_id: str, role: str = "Developer", org_id: str = "org-test"
 # ==============================================================================
 # 1. Privacy & User Data Rights Tests (India DPDP Act & GDPR Aligned)
 # ==============================================================================
+
 
 class TestPrivacyAndDataRights:
 
@@ -86,7 +90,11 @@ class TestPrivacyAndDataRights:
         data = res.json()
         assert data["consent_given"] is True
 
-        user = db_session.query(User).filter(User.email == "consent-success@example.com").first()
+        user = (
+            db_session.query(User)
+            .filter(User.email == "consent-success@example.com")
+            .first()
+        )
         assert user is not None
         assert user.consent_given is True
         assert user.consent_timestamp is not None
@@ -108,7 +116,9 @@ class TestPrivacyAndDataRights:
         db_session.add(user)
         db_session.commit()
 
-        headers = make_headers(user_id, role="Developer", org_id="org-profile", email=user.email)
+        headers = make_headers(
+            user_id, role="Developer", org_id="org-profile", email=user.email
+        )
         res = client.get("/users/me", headers=headers)
         assert res.status_code == 200
         data = res.json()
@@ -158,7 +168,9 @@ class TestPrivacyAndDataRights:
         db_session.add_all([user, repo, job, prior_audit])
         db_session.commit()
 
-        headers = make_headers(user_id, role="Organization Owner", org_id=org_id, email=user.email)
+        headers = make_headers(
+            user_id, role="Organization Owner", org_id=org_id, email=user.email
+        )
 
         # 2. Execute DELETE /users/me
         res = client.delete("/users/me", headers=headers)
@@ -170,17 +182,29 @@ class TestPrivacyAndDataRights:
 
         # 3. Verify permanent deletion of user, repo, and jobs
         assert db_session.query(User).filter(User.user_id == user_id).first() is None
-        assert db_session.query(Repository).filter(Repository.repo_id == repo_id).first() is None
-        assert db_session.query(AnalysisJob).filter(AnalysisJob.job_id == job_id).first() is None
+        assert (
+            db_session.query(Repository).filter(Repository.repo_id == repo_id).first()
+            is None
+        )
+        assert (
+            db_session.query(AnalysisJob).filter(AnalysisJob.job_id == job_id).first()
+            is None
+        )
 
         # 4. Verify previous audit log was anonymized
-        updated_prior_audit = db_session.query(AuditLog).filter(AuditLog.id == prior_audit.id).first()
+        updated_prior_audit = (
+            db_session.query(AuditLog).filter(AuditLog.id == prior_audit.id).first()
+        )
         assert updated_prior_audit.user_id != user_id
         assert "anonymized-" in updated_prior_audit.user_id
         assert updated_prior_audit.details.get("email") == "[ANONYMIZED_EMAIL]"
 
         # 5. Verify immutable data_deletion event was written
-        deletion_log = db_session.query(AuditLog).filter(AuditLog.action == "data_deletion").first()
+        deletion_log = (
+            db_session.query(AuditLog)
+            .filter(AuditLog.action == "data_deletion")
+            .first()
+        )
         assert deletion_log is not None
         assert deletion_log.details["status"] == "permanently_deleted"
         assert deletion_log.ip_address is not None
@@ -189,6 +213,7 @@ class TestPrivacyAndDataRights:
 # ==============================================================================
 # 2. Audit Logging Tests (Auth, Upload, Role Change, Deletion)
 # ==============================================================================
+
 
 class TestAuditLogging:
 
@@ -293,6 +318,7 @@ class TestAuditLogging:
 # 3. Rate Limiting Tests (429 with Retry-After)
 # ==============================================================================
 
+
 class TestRateLimiting:
 
     def test_rate_limit_triggers_429_with_retry_after(self, client):
@@ -326,6 +352,7 @@ class TestRateLimiting:
 # 4. HTTP Security Headers Tests
 # ==============================================================================
 
+
 class TestSecurityHeaders:
 
     def test_security_headers_present_on_responses(self, client):
@@ -338,7 +365,10 @@ class TestSecurityHeaders:
         assert "default-src 'self'" in res.headers["Content-Security-Policy"]
         assert "frame-ancestors 'none'" in res.headers["Content-Security-Policy"]
 
-        assert res.headers.get("Strict-Transport-Security") == "max-age=31536000; includeSubDomains; preload"
+        assert (
+            res.headers.get("Strict-Transport-Security")
+            == "max-age=31536000; includeSubDomains; preload"
+        )
         assert res.headers.get("X-Content-Type-Options") == "nosniff"
         assert res.headers.get("X-Frame-Options") == "DENY"
         assert res.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"

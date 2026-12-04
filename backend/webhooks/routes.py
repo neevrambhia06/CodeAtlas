@@ -33,7 +33,10 @@ async def github_webhook_endpoint(
     log_audit_event(
         "GitHub-Webhook",
         "webhook_received",
-        {"event": event_type, "repository": payload.get("repository", {}).get("full_name")},
+        {
+            "event": event_type,
+            "repository": payload.get("repository", {}).get("full_name"),
+        },
         ip_address=client_ip,
     )
 

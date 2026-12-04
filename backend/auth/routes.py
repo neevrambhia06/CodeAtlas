@@ -228,7 +228,9 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return False
 
 
-@router.post("/register", dependencies=[Depends(rate_limit(limit=5, window_seconds=60))])
+@router.post(
+    "/register", dependencies=[Depends(rate_limit(limit=5, window_seconds=60))]
+)
 def register(
     request: Request,
     response: Response,
@@ -348,7 +350,11 @@ def login(
         log_audit_event(
             "Anonymous",
             "failed_login",
-            {"email": normalized_email, "alert": "Failed login attempt", "reason": "user_not_found"},
+            {
+                "email": normalized_email,
+                "alert": "Failed login attempt",
+                "reason": "user_not_found",
+            },
             ip_address=client_ip,
         )
         raise HTTPException(status_code=401, detail="Invalid login credentials")
@@ -357,7 +363,11 @@ def login(
         log_audit_event(
             "Anonymous",
             "failed_login",
-            {"email": normalized_email, "alert": "Failed login attempt", "reason": "invalid_password"},
+            {
+                "email": normalized_email,
+                "alert": "Failed login attempt",
+                "reason": "invalid_password",
+            },
             ip_address=client_ip,
         )
         raise HTTPException(status_code=401, detail="Invalid login credentials")
@@ -427,9 +437,13 @@ def setup_mfa(
         raise HTTPException(status_code=404, detail="User not found")
 
     if db_user.mfa_enabled:
-        raise HTTPException(status_code=400, detail="MFA is already enabled on this account")
+        raise HTTPException(
+            status_code=400, detail="MFA is already enabled on this account"
+        )
 
-    new_secret, provisioning_uri = generate_totp_setup_info(db_user.email, issuer="CodeAtlas")
+    new_secret, provisioning_uri = generate_totp_setup_info(
+        db_user.email, issuer="CodeAtlas"
+    )
     plain_recovery_codes, hashed_recovery_codes = generate_recovery_codes(8)
 
     db_user.mfa_secret = encrypt_mfa_secret(new_secret)
@@ -496,7 +510,9 @@ def challenge_mfa(
     client_ip = get_client_ip(request)
     mfa_payload = decode_jwt(payload.mfa_token, expected_type="mfa_pending")
     if not mfa_payload:
-        raise HTTPException(status_code=401, detail="Invalid or expired MFA session token")
+        raise HTTPException(
+            status_code=401, detail="Invalid or expired MFA session token"
+        )
 
     user_id = mfa_payload.get("sub")
     db_user = db.query(User).filter(User.user_id == user_id).first()
@@ -529,7 +545,9 @@ def challenge_mfa(
                 organization_id=getattr(db_user, "organization_id", "org-default"),
                 ip_address=client_ip,
             )
-            raise HTTPException(status_code=401, detail="Invalid MFA code or recovery code")
+            raise HTTPException(
+                status_code=401, detail="Invalid MFA code or recovery code"
+            )
 
     org_id = getattr(db_user, "organization_id", "org-default") or "org-default"
     token_data = sign_jwt(db_user.user_id, db_user.role, org_id, db_user.email)
@@ -574,7 +592,9 @@ def disable_mfa(
     user_id = current_user.get("user_id") or current_user.get("sub")
     db_user = db.query(User).filter(User.user_id == user_id).first()
     if not db_user or not db_user.mfa_enabled or not db_user.mfa_secret:
-        raise HTTPException(status_code=400, detail="MFA is not enabled on this account")
+        raise HTTPException(
+            status_code=400, detail="MFA is not enabled on this account"
+        )
 
     if not verify_password(payload.password, db_user.password):
         raise HTTPException(status_code=401, detail="Invalid password")
@@ -583,7 +603,9 @@ def disable_mfa(
     code = payload.code.strip()
     is_valid_totp = verify_totp(plain_secret, code)
     if not is_valid_totp:
-        is_valid_recovery, _ = verify_recovery_code(code, db_user.mfa_recovery_codes or [])
+        is_valid_recovery, _ = verify_recovery_code(
+            code, db_user.mfa_recovery_codes or []
+        )
         if not is_valid_recovery:
             raise HTTPException(status_code=400, detail="Invalid MFA verification code")
 
@@ -615,7 +637,9 @@ def get_mfa_status(
         raise HTTPException(status_code=404, detail="User not found")
     return {
         "mfa_enabled": bool(db_user.mfa_enabled),
-        "recovery_codes_count": len(db_user.mfa_recovery_codes or []) if db_user.mfa_enabled else 0,
+        "recovery_codes_count": (
+            len(db_user.mfa_recovery_codes or []) if db_user.mfa_enabled else 0
+        ),
     }
 
 
@@ -630,7 +654,9 @@ def refresh_token(
     Issue a new short-lived access token using a valid refresh token
     from HttpOnly cookie or request body.
     """
-    raw_refresh = request.cookies.get("refresh_token") or (body.refresh_token if body else None)
+    raw_refresh = request.cookies.get("refresh_token") or (
+        body.refresh_token if body else None
+    )
     if not raw_refresh:
         raise HTTPException(status_code=401, detail="Missing refresh token")
 
@@ -726,12 +752,15 @@ def logout(request: Request, response: Response):
 
 # --- OAuth2 Routes with CSRF State Validation ------------------------------
 
+
 @router.get("/google/login")
 async def google_login(request: Request):
     """Initiate Google OAuth2 flow with cryptographically random state parameter."""
     state = secrets.token_urlsafe(32)
     redirect_uri = request.url_for("google_callback")
-    response = await oauth.google.authorize_redirect(request, str(redirect_uri), state=state)
+    response = await oauth.google.authorize_redirect(
+        request, str(redirect_uri), state=state
+    )
     # Store state in HttpOnly, SameSite=Lax cookie for 5 minutes
     response.set_cookie(
         key="oauth_state_google",
@@ -758,9 +787,15 @@ async def google_callback(
     received_state = request.query_params.get("state")
     expected_state = request.cookies.get("oauth_state_google")
 
-    if not received_state or not expected_state or not hmac.compare_digest(received_state, expected_state):
+    if (
+        not received_state
+        or not expected_state
+        or not hmac.compare_digest(received_state, expected_state)
+    ):
         log_audit_event("Anonymous", "oauth-csrf-blocked", {"provider": "google"})
-        raise HTTPException(status_code=400, detail="Invalid OAuth state parameter (CSRF detected)")
+        raise HTTPException(
+            status_code=400, detail="Invalid OAuth state parameter (CSRF detected)"
+        )
 
     try:
         token = await oauth.google.authorize_access_token(request)
@@ -795,7 +830,10 @@ async def google_callback(
         db.commit()
         db.refresh(db_user)
         log_audit_event(
-            user_id, "register", {"email": normalized_email, "provider": "google"}, organization_id=org_id
+            user_id,
+            "register",
+            {"email": normalized_email, "provider": "google"},
+            organization_id=org_id,
         )
     else:
         if getattr(db_user, "auth_provider", "email") == "email":
@@ -812,7 +850,10 @@ async def google_callback(
     redirect_resp.delete_cookie(key="oauth_state_google", path="/auth")
 
     log_audit_event(
-        db_user.user_id, "login", {"email": normalized_email, "provider": "google"}, organization_id=org_id
+        db_user.user_id,
+        "login",
+        {"email": normalized_email, "provider": "google"},
+        organization_id=org_id,
     )
     return redirect_resp
 
@@ -822,7 +863,9 @@ async def github_login(request: Request):
     """Initiate GitHub OAuth2 flow with state CSRF token."""
     state = secrets.token_urlsafe(32)
     redirect_uri = request.url_for("github_callback")
-    response = await oauth.github.authorize_redirect(request, str(redirect_uri), state=state)
+    response = await oauth.github.authorize_redirect(
+        request, str(redirect_uri), state=state
+    )
     response.set_cookie(
         key="oauth_state_github",
         value=state,
@@ -845,9 +888,15 @@ async def github_callback(
     received_state = request.query_params.get("state")
     expected_state = request.cookies.get("oauth_state_github")
 
-    if not received_state or not expected_state or not hmac.compare_digest(received_state, expected_state):
+    if (
+        not received_state
+        or not expected_state
+        or not hmac.compare_digest(received_state, expected_state)
+    ):
         log_audit_event("Anonymous", "oauth-csrf-blocked", {"provider": "github"})
-        raise HTTPException(status_code=400, detail="Invalid OAuth state parameter (CSRF detected)")
+        raise HTTPException(
+            status_code=400, detail="Invalid OAuth state parameter (CSRF detected)"
+        )
 
     try:
         token = await oauth.github.authorize_access_token(request)
@@ -856,7 +905,9 @@ async def github_callback(
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"GitHub OAuth failed: {str(e)}")
 
-    normalized_email = (profile.get("email") or f"{profile.get('login')}@github.user").strip().lower()
+    normalized_email = (
+        (profile.get("email") or f"{profile.get('login')}@github.user").strip().lower()
+    )
     db_user = db.query(User).filter(User.email == normalized_email).first()
 
     if not db_user:
@@ -874,7 +925,7 @@ async def github_callback(
         db.add(db_user)
         db.commit()
         db.refresh(db_user)
-    
+
     org_id = getattr(db_user, "organization_id", "org-default") or "org-default"
     token_data = sign_jwt(db_user.user_id, db_user.role, org_id, db_user.email)
 
@@ -883,5 +934,10 @@ async def github_callback(
     set_auth_cookies(redirect_resp, token_data)
     redirect_resp.delete_cookie(key="oauth_state_github", path="/auth")
 
-    log_audit_event(db_user.user_id, "login", {"email": normalized_email, "provider": "github"}, organization_id=org_id)
+    log_audit_event(
+        db_user.user_id,
+        "login",
+        {"email": normalized_email, "provider": "github"},
+        organization_id=org_id,
+    )
     return redirect_resp

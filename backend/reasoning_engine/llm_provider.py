@@ -24,6 +24,7 @@ _gemini_available = False
 if LLM_API_KEY and not LLM_API_KEY.startswith("sk-or-"):
     try:
         import google.generativeai as genai
+
         genai.configure(api_key=LLM_API_KEY)
         _gemini_available = True
     except Exception as e:
@@ -67,8 +68,12 @@ class LLMProvider:
 
         headers = {
             "Authorization": f"Bearer {api_key}",
-            "HTTP-Referer": os.getenv("OPENROUTER_HTTP_REFERER", "https://codeatlas.dev"),
-            "X-Title": os.getenv("OPENROUTER_APP_TITLE", "CodeAtlas Architecture Reasoning"),
+            "HTTP-Referer": os.getenv(
+                "OPENROUTER_HTTP_REFERER", "https://codeatlas.dev"
+            ),
+            "X-Title": os.getenv(
+                "OPENROUTER_APP_TITLE", "CodeAtlas Architecture Reasoning"
+            ),
             "Content-Type": "application/json",
         }
 
@@ -188,16 +193,24 @@ class LLMProvider:
             "ROUTE",
         }
         prioritized_nodes = [
-            n for n in nodes if n.get("type") and str(n.get("type")).upper() in priority_types
+            n
+            for n in nodes
+            if n.get("type") and str(n.get("type")).upper() in priority_types
         ]
         other_nodes = [
-            n for n in nodes if not n.get("type") or str(n.get("type")).upper() not in priority_types
+            n
+            for n in nodes
+            if not n.get("type") or str(n.get("type")).upper() not in priority_types
         ]
         limited_nodes = (prioritized_nodes + other_nodes)[:500]
 
         simplified_graph = {
             "nodes": [
-                {"id": n.get("id"), "label": n.get("label", n.get("name")), "type": n.get("type")}
+                {
+                    "id": n.get("id"),
+                    "label": n.get("label", n.get("name")),
+                    "type": n.get("type"),
+                }
                 for n in limited_nodes
             ],
             "edges": context.get("edges", []),
@@ -236,7 +249,11 @@ class LLMProvider:
         provider_preference = os.getenv("LLM_PROVIDER", "openrouter").lower()
 
         # Attempt OpenRouter first if provider preference is openrouter or OpenRouter key is set
-        if provider_preference == "openrouter" or os.getenv("OPENROUTER_API_KEY") or (LLM_API_KEY and LLM_API_KEY.startswith("sk-or-")):
+        if (
+            provider_preference == "openrouter"
+            or os.getenv("OPENROUTER_API_KEY")
+            or (LLM_API_KEY and LLM_API_KEY.startswith("sk-or-"))
+        ):
             try:
                 return await asyncio.wait_for(
                     LLMProvider._call_openrouter(full_prompt, job_id),
@@ -257,7 +274,9 @@ class LLMProvider:
                 timeout=30.0,
             )
 
-        raise RuntimeError("No configured LLM provider could fulfill the reasoning request.")
+        raise RuntimeError(
+            "No configured LLM provider could fulfill the reasoning request."
+        )
 
     @staticmethod
     async def call_llm(
@@ -293,7 +312,9 @@ class LLMProvider:
                     f"LLM call failed (attempt {attempt + 1}/{max_retries}): {type(e).__name__}"
                 )
                 if attempt == max_retries - 1:
-                    logger.error("LLM Provider exhausted all retries. Returning fallback.")
+                    logger.error(
+                        "LLM Provider exhausted all retries. Returning fallback."
+                    )
                     return {
                         "category": "Analysis Skipped",
                         "label": "Unknown",

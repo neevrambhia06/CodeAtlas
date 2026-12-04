@@ -88,10 +88,10 @@ from repositories.routes import (
     ALLOWED_JOB_STATUSES,
 )
 
-
 # ---------------------------------------------------------------------------
 # Test Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(scope="module")
 def test_engine():
@@ -138,6 +138,7 @@ def client(test_engine):
 # 1. SQL Injection & Dynamic Filter/Sort Hardening Tests
 # ---------------------------------------------------------------------------
 
+
 class TestSQLInjectionHardening:
     @pytest.fixture(autouse=True)
     def setup_data(self, db_session):
@@ -171,7 +172,9 @@ class TestSQLInjectionHardening:
             db_session.add(job)
         db_session.commit()
 
-        self.tokens = sign_jwt(self.user.user_id, self.user.role, self.org_id, self.user.email)
+        self.tokens = sign_jwt(
+            self.user.user_id, self.user.role, self.org_id, self.user.email
+        )
         self.headers = {"Authorization": f"Bearer {self.tokens['access_token']}"}
 
     def test_repositories_sort_by_sqli_payloads_rejected(self, client):
@@ -198,7 +201,9 @@ class TestSQLInjectionHardening:
             "1; DROP TABLE users;",
         ]
         for order in invalid_orders:
-            res = client.get(f"/repositories?sort_by=name&order={order}", headers=self.headers)
+            res = client.get(
+                f"/repositories?sort_by=name&order={order}", headers=self.headers
+            )
             assert res.status_code == 400
             assert "Invalid sort order" in res.json()["error"]["message"]
 
@@ -221,7 +226,8 @@ class TestSQLInjectionHardening:
     def test_allowlisted_sort_and_search_succeeds(self, client):
         """Allowlisted sort columns, orders, and search terms execute cleanly."""
         res_repos = client.get(
-            "/repositories?sort_by=name&order=asc&search=AlphaRepo", headers=self.headers
+            "/repositories?sort_by=name&order=asc&search=AlphaRepo",
+            headers=self.headers,
         )
         assert res_repos.status_code == 200
         data = res_repos.json()["repositories"]
@@ -243,16 +249,35 @@ class TestSQLInjectionHardening:
 # 2. XSS & CSV Formula Injection Hardening Tests
 # ---------------------------------------------------------------------------
 
+
 class TestXSSAndCSVFormulaHardening:
     def test_markdown_sanitization_defangs_dangerous_tags_and_event_handlers(self):
         """Sanitizer escapes dangerous tags, attributes, and inline event handlers."""
         payloads = [
-            ("<script>alert('xss')</script>", "&lt;script&gt;alert(&#x27;xss&#x27;)&lt;/script&gt;"),
-            ('<div onmouseover="alert(1)">Hover</div>', "&lt;div onmouseover=&quot;alert(1)&quot;&gt;Hover</div>"),
-            ('<img src=x onerror=alert(document.cookie)>', "&lt;img src=x onerror=alert(document.cookie)&gt;"),
-            ('<body onload="fetch(\'/steal\')">', "&lt;body onload=&quot;fetch(&#x27;/steal&#x27;)&quot;&gt;"),
-            ('<a href="javascript:alert(1)">Click</a>', "&lt;a href=&quot;javascript:alert(1)&quot;&gt;Click</a>"),
-            ('<iframe src="https://attacker.com"></iframe>', "&lt;iframe src=&quot;https://attacker.com&quot;&gt;&lt;/iframe&gt;"),
+            (
+                "<script>alert('xss')</script>",
+                "&lt;script&gt;alert(&#x27;xss&#x27;)&lt;/script&gt;",
+            ),
+            (
+                '<div onmouseover="alert(1)">Hover</div>',
+                "&lt;div onmouseover=&quot;alert(1)&quot;&gt;Hover</div>",
+            ),
+            (
+                "<img src=x onerror=alert(document.cookie)>",
+                "&lt;img src=x onerror=alert(document.cookie)&gt;",
+            ),
+            (
+                "<body onload=\"fetch('/steal')\">",
+                "&lt;body onload=&quot;fetch(&#x27;/steal&#x27;)&quot;&gt;",
+            ),
+            (
+                '<a href="javascript:alert(1)">Click</a>',
+                "&lt;a href=&quot;javascript:alert(1)&quot;&gt;Click</a>",
+            ),
+            (
+                '<iframe src="https://attacker.com"></iframe>',
+                "&lt;iframe src=&quot;https://attacker.com&quot;&gt;&lt;/iframe&gt;",
+            ),
         ]
         for raw, expected in payloads:
             sanitized = sanitize_markdown_text(raw)
@@ -278,12 +303,14 @@ class TestXSSAndCSVFormulaHardening:
             "@SUM(B1:B2)",
             "\t=1+1",
             "\r=cmd|' /C calc'!A0",
-            "   =HYPERLINK(\"http://evil.com\",\"Click\")",
+            '   =HYPERLINK("http://evil.com","Click")',
             "  +CMD",
         ]
         for cell in dangerous_cells:
             sanitized = sanitize_csv_cell(cell)
-            assert sanitized.startswith("'"), f"Cell failed to prepend quote: {cell!r} -> {sanitized!r}"
+            assert sanitized.startswith(
+                "'"
+            ), f"Cell failed to prepend quote: {cell!r} -> {sanitized!r}"
 
     def test_code_snippet_escaping(self):
         """Code snippets escape tag delimiters and quotes."""
@@ -308,6 +335,7 @@ class TestXSSAndCSVFormulaHardening:
 # 3. CSRF Protection Tests
 # ---------------------------------------------------------------------------
 
+
 class TestCSRFProtection:
     @pytest.fixture(autouse=True)
     def setup_csrf_user(self, db_session):
@@ -323,7 +351,9 @@ class TestCSRFProtection:
         )
         db_session.add(self.user)
         db_session.commit()
-        self.tokens = sign_jwt(self.user.user_id, self.user.role, self.org_id, self.user.email)
+        self.tokens = sign_jwt(
+            self.user.user_id, self.user.role, self.org_id, self.user.email
+        )
 
     def test_csrf_token_endpoint_issues_token_and_cookie(self, client):
         """GET /auth/csrf-token issues token and sets SameSite=Strict cookie."""
@@ -377,7 +407,9 @@ class TestCSRFProtection:
         assert res.status_code == 403
         assert "untrusted origin" in res.json()["error"]["message"]
 
-    def test_session_cookie_post_with_valid_csrf_token_and_origin_accepted(self, client):
+    def test_session_cookie_post_with_valid_csrf_token_and_origin_accepted(
+        self, client
+    ):
         """State-changing POST with matching token and valid Origin passes CSRF layer."""
         token = "valid_matching_token_12345678901234567890123456789012"
         # We test with upload without file/url to verify it passes CSRF check and reaches route logic (400)
@@ -408,6 +440,7 @@ class TestCSRFProtection:
 # ---------------------------------------------------------------------------
 # 4. File Upload & ZIP Hardening Tests
 # ---------------------------------------------------------------------------
+
 
 class TestFileUploadHardening:
     def test_magic_byte_validation_rejects_non_zip(self, tmp_path):
@@ -489,6 +522,7 @@ class TestFileUploadHardening:
 # ---------------------------------------------------------------------------
 # 5. SSRF Git Import Protection Tests
 # ---------------------------------------------------------------------------
+
 
 class TestSSRFGitProtection:
     def test_non_https_git_url_rejected(self):

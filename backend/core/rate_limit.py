@@ -17,6 +17,7 @@ from core.logger import logger
 
 class RateLimitExceeded(HTTPException):
     """HTTP 429 Exception with RFC-compliant Retry-After header."""
+
     def __init__(self, retry_after: int, detail: str = "Too Many Requests"):
         super().__init__(
             status_code=429,
@@ -67,12 +68,17 @@ def _get_redis_client():
     if redis_url:
         try:
             import redis
-            client = redis.from_url(redis_url, decode_responses=True, socket_timeout=1.0)
+
+            client = redis.from_url(
+                redis_url, decode_responses=True, socket_timeout=1.0
+            )
             client.ping()
             _REDIS_CLIENT = client
             logger.info("Connected to Redis for distributed rate limiting.")
         except Exception as e:
-            logger.warning(f"Failed to connect to Redis ({e}). Falling back to in-memory rate limiting.")
+            logger.warning(
+                f"Failed to connect to Redis ({e}). Falling back to in-memory rate limiting."
+            )
             _REDIS_CLIENT = None
     return _REDIS_CLIENT
 
@@ -116,7 +122,9 @@ def check_rate_limit(key: str, limit: int, window_seconds: int) -> None:
         except RateLimitExceeded:
             raise
         except Exception as e:
-            logger.warning(f"Redis rate limiter failed: {e}. Falling back to in-memory.")
+            logger.warning(
+                f"Redis rate limiter failed: {e}. Falling back to in-memory."
+            )
 
     # In-memory sliding-window fallback
     with _STORE_LOCK:
@@ -137,6 +145,7 @@ def rate_limit(limit: int, window_seconds: int = 60, key_prefix: Optional[str] =
     """
     FastAPI dependency generator for route-level rate limiting.
     """
+
     def _rate_limiter(request: Request):
         if os.getenv("DISABLE_RATE_LIMITS") == "true":
             return
@@ -158,7 +167,9 @@ def rate_limit(limit: int, window_seconds: int = 60, key_prefix: Optional[str] =
     return _rate_limiter
 
 
-def check_general_rate_limit(request: Request, limit: int = 100, window_seconds: int = 60) -> None:
+def check_general_rate_limit(
+    request: Request, limit: int = 100, window_seconds: int = 60
+) -> None:
     """
     Global/general rate limit (100 req/min per client IP).
     Called in middleware for all non-exempt endpoints.

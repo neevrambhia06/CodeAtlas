@@ -17,7 +17,9 @@ import pyotp
 def _get_fernet() -> Fernet:
     jwt_secret = os.getenv("JWT_SECRET")
     if not jwt_secret:
-        raise RuntimeError("JWT_SECRET environment variable is missing. Refusing to derive encryption key.")
+        raise RuntimeError(
+            "JWT_SECRET environment variable is missing. Refusing to derive encryption key."
+        )
     secret = jwt_secret.encode("utf-8")
     derived_key = base64.urlsafe_b64encode(hashlib.sha256(secret).digest())
     return Fernet(derived_key)
@@ -49,7 +51,9 @@ def generate_recovery_codes(count: int = 8) -> Tuple[List[str], List[str]]:
     return plain_codes, hashed_codes
 
 
-def verify_recovery_code(plain_code: str, hashed_codes: List[str]) -> Tuple[bool, List[str]]:
+def verify_recovery_code(
+    plain_code: str, hashed_codes: List[str]
+) -> Tuple[bool, List[str]]:
     """
     Verify if plain_code matches any hashed recovery code.
     If match, returns (True, updated_hashed_codes) with the matched code consumed.

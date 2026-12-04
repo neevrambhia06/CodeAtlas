@@ -188,7 +188,12 @@ class JourneyReconstructor:
         try:
             llm_response = await LLMProvider.call_llm(
                 prompt,
-                {"nodes": [node_map[nid] for nid in set(n for p in unique_paths for n in p)], "edges": edges},
+                {
+                    "nodes": [
+                        node_map[nid] for nid in set(n for p in unique_paths for n in p)
+                    ],
+                    "edges": edges,
+                },
                 schema_instructions=schema_instructions,
             )
             journeys_data = llm_response.get("journeys", [])
@@ -205,16 +210,21 @@ class JourneyReconstructor:
                 if ep_id not in ep_to_paths:
                     ep_to_paths[ep_id] = []
                 ep_to_paths[ep_id].append(pid)
-                
+
             for ep_id, pids in ep_to_paths.items():
                 ep_data = node_map.get(ep_id, {})
-                ep_name = ep_data.get('name', 'Unknown')
+                ep_name = ep_data.get("name", "Unknown")
                 # If we don't have a semantic name, don't invent one
-                if ep_name.endswith('.jsx') or ep_name.endswith('.js') or ep_name.endswith('.py') or ep_name.endswith('.tsx'):
+                if (
+                    ep_name.endswith(".jsx")
+                    or ep_name.endswith(".js")
+                    or ep_name.endswith(".py")
+                    or ep_name.endswith(".tsx")
+                ):
                     j_name = "Unclassified Flow"
                 else:
                     j_name = f"{ep_name} Flow"
-                    
+
                 journeys_data.append(
                     {
                         "name": j_name,
@@ -327,11 +337,12 @@ class JourneyReconstructor:
                         resolved_next_steps.append(node_id_to_step_id[n_tgt])
                 step.nextSteps = list(set(resolved_next_steps))
 
-            
             # Calculate journey-specific confidence based on evidence
             has_db = any(s.stepType == "DATABASE" for s in steps)
-            has_api = any(s.stepType == "API" or s.stepType == "EXTERNAL_SERVICE" for s in steps)
-            
+            has_api = any(
+                s.stepType == "API" or s.stepType == "EXTERNAL_SERVICE" for s in steps
+            )
+
             base_score = 40
             if has_db:
                 base_score += 30
@@ -339,10 +350,14 @@ class JourneyReconstructor:
                 base_score += 20
             if len(steps) > 3:
                 base_score += 10
-                
+
             confidence_score = min(base_score, 100)
-            
-            confidence = "HIGH" if confidence_score >= 80 else ("MEDIUM" if confidence_score >= 50 else "LOW")
+
+            confidence = (
+                "HIGH"
+                if confidence_score >= 80
+                else ("MEDIUM" if confidence_score >= 50 else "LOW")
+            )
             j_status = "COMPLETE_JOURNEY" if has_db else "PARTIAL_JOURNEY"
 
             findings.append(

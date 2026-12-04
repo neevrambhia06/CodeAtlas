@@ -58,6 +58,7 @@ def db_session():
 @pytest.fixture(scope="function")
 def client(db_session):
     """Provide TestClient with override for get_db dependency."""
+
     def _override_get_db():
         try:
             yield db_session
@@ -73,6 +74,7 @@ def client(db_session):
 # ===========================================================================
 # 1. Fail-Closed JWT Secret Validation & Entropy Enforcement
 # ===========================================================================
+
 
 def test_validate_secret_entropy_production_fail_closed_on_missing():
     """In production, missing or empty secrets must fail closed immediately."""
@@ -137,6 +139,7 @@ def test_get_validated_jwt_secrets_derives_distinct_refresh_key():
 # 2. Dual-Token Key Isolation & Token Type Enforcement
 # ===========================================================================
 
+
 def test_dual_token_distinct_signing_and_type_isolation():
     """
     Access tokens cannot be decoded as refresh tokens, and refresh tokens
@@ -172,6 +175,7 @@ def test_dual_token_distinct_signing_and_type_isolation():
 # ===========================================================================
 # 3. Pure Cookie Authentication & Response Token Suppression
 # ===========================================================================
+
 
 def test_login_cookie_only_mode_suppresses_raw_tokens_in_json(client, db_session):
     """
@@ -229,6 +233,7 @@ def test_refresh_cookie_only_mode_suppresses_raw_tokens_in_json(client, db_sessi
 # ===========================================================================
 # 4. Initial Admin Bootstrapping & Password Rotation
 # ===========================================================================
+
 
 def test_bootstrap_admin_sets_must_change_password(db_session):
     """Admin bootstrapping creates admin with Argon2id hash and must_change_password=True."""
@@ -305,7 +310,9 @@ def test_change_password_endpoint_flow(client, db_session):
         cookies=req_cookies,
     )
     assert res_bad_current.status_code == 400
-    err_msg = res_bad_current.json().get("error", {}).get("message", "") or res_bad_current.json().get("detail", "")
+    err_msg = res_bad_current.json().get("error", {}).get(
+        "message", ""
+    ) or res_bad_current.json().get("detail", "")
     assert "Invalid current password" in err_msg
 
     # 2. Weak new password fails complexity check
@@ -319,7 +326,9 @@ def test_change_password_endpoint_flow(client, db_session):
         cookies=req_cookies,
     )
     assert res_weak.status_code == 400
-    err_weak = res_weak.json().get("error", {}).get("message", "") or res_weak.json().get("detail", "")
+    err_weak = res_weak.json().get("error", {}).get(
+        "message", ""
+    ) or res_weak.json().get("detail", "")
     assert "Password must be at least 8 characters long" in err_weak
 
     # 3. Successful password change
@@ -345,6 +354,7 @@ def test_change_password_endpoint_flow(client, db_session):
 # ===========================================================================
 # 5. Bundle Secret Scanner Verification
 # ===========================================================================
+
 
 def test_check_bundle_secrets_scanner():
     """Verify scripts/check_bundle_secrets.py detects forbidden secrets."""

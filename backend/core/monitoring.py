@@ -5,6 +5,7 @@ from sentry_sdk.integrations.starlette import StarletteIntegration
 from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
 from core.logger import request_id_var, job_id_var, repo_id_var, user_id_var
 
+
 def before_send(event, hint):
     """
     Scrub sensitive data before sending to Sentry.
@@ -20,10 +21,14 @@ def before_send(event, hint):
         exc_type, exc_value, tb = hint["exc_info"]
         # Fastapi/Starlette HTTP exceptions (e.g. 404, 401, 400) shouldn't be captured as unhandled errors
         # unless they are 500s.
-        if hasattr(exc_value, "status_code") and getattr(exc_value, "status_code") < 500:
+        if (
+            hasattr(exc_value, "status_code")
+            and getattr(exc_value, "status_code") < 500
+        ):
             return None
 
     return event
+
 
 def setup_sentry():
     sentry_dsn = os.getenv("SENTRY_DSN")
@@ -31,7 +36,7 @@ def setup_sentry():
         return
 
     env = os.getenv("ENVIRONMENT", "development").lower()
-    
+
     sentry_sdk.init(
         dsn=sentry_dsn,
         environment=env,
@@ -45,26 +50,28 @@ def setup_sentry():
         before_send=before_send,
     )
 
+
 def set_sentry_context():
     """Extract context variables and set them in Sentry."""
     if not os.getenv("SENTRY_DSN"):
         return
-        
+
     req_id = request_id_var.get()
     if req_id:
         sentry_sdk.set_tag("request_id", req_id)
-        
+
     job_id = job_id_var.get()
     if job_id:
         sentry_sdk.set_tag("job_id", job_id)
-        
+
     repo_id = repo_id_var.get()
     if repo_id:
         sentry_sdk.set_tag("repository_id", repo_id)
-        
+
     user_id = user_id_var.get()
     if user_id:
         sentry_sdk.set_user({"id": user_id})
+
 
 def capture_exception_with_context(exc: Exception, error_category: str = "api_error"):
     """
@@ -73,7 +80,7 @@ def capture_exception_with_context(exc: Exception, error_category: str = "api_er
     """
     if not os.getenv("SENTRY_DSN"):
         return
-        
+
     set_sentry_context()
     sentry_sdk.set_tag("error_category", error_category)
     sentry_sdk.capture_exception(exc)

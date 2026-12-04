@@ -32,12 +32,14 @@ REQUIRED_ENV_VARS = ["DATABASE_URL", "JWT_SECRET", "LLM_API_KEY"]
 missing_vars = [var for var in REQUIRED_ENV_VARS if not os.getenv(var)]
 
 if missing_vars:
-    raise RuntimeError(f"Missing required critical environment variables: {', '.join(missing_vars)}")
+    raise RuntimeError(
+        f"Missing required critical environment variables: {', '.join(missing_vars)}"
+    )
 
 # Enforce entropy and placeholder rejection on JWT secrets
 validated_jwt_secret, _ = get_validated_jwt_secrets()
 
-# Database schema changes are now managed by Alembic. 
+# Database schema changes are now managed by Alembic.
 # Do not use Base.metadata.create_all() automatically on startup.
 
 # Fail fast: verify the database is reachable before accepting requests in runtime mode.
@@ -69,10 +71,14 @@ def sweep_orphaned_jobs():
         if orphaned:
             logger.warning(
                 f"Swept {len(orphaned)} orphaned jobs to FAILED state.",
-                extra={"operation": "Sweep Orphaned Jobs", "count": len(orphaned)}
+                extra={"operation": "Sweep Orphaned Jobs", "count": len(orphaned)},
             )
     except Exception as e:
-        logger.error("Failed to sweep orphaned jobs", exc_info=True, extra={"operation": "Sweep Orphaned Jobs"})
+        logger.error(
+            "Failed to sweep orphaned jobs",
+            exc_info=True,
+            extra={"operation": "Sweep Orphaned Jobs"},
+        )
     finally:
         db.close()
 
@@ -80,12 +86,12 @@ def sweep_orphaned_jobs():
 if os.getenv("ENVIRONMENT", "").lower() != "test" and not os.getenv("TESTING"):
     sweep_orphaned_jobs()
     from auth.bootstrap import bootstrap_admin_user
+
     bootstrap_admin_user()
 
 from core.monitoring import setup_sentry, capture_exception_with_context
 
 setup_sentry()
-
 
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -128,7 +134,9 @@ def validate_cors_configuration() -> list[str]:
 
     # Development / test mode fallback
     frontend_url = raw_frontend_url or "http://localhost:3000"
-    origins = [u.strip() for u in frontend_url.split(",") if u.strip() and u.strip() != "*"]
+    origins = [
+        u.strip() for u in frontend_url.split(",") if u.strip() and u.strip() != "*"
+    ]
     if not origins:
         origins = ["http://localhost:3000"]
     return origins
@@ -162,7 +170,6 @@ app.add_middleware(
 )
 
 
-
 # Consistent HTTP Error Response Shape
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
@@ -170,7 +177,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     return JSONResponse(
         status_code=exc.status_code,
         content={"error": {"code": exc.status_code, "message": exc.detail}},
-        headers=getattr(exc, "headers", None)
+        headers=getattr(exc, "headers", None),
     )
 
 
@@ -194,10 +201,11 @@ async def generic_exception_handler(request: Request, exc: Exception):
     # ClientDisconnected is harmless — the browser navigated away or cancelled
     # the request before the server finished sending the response.
     from uvicorn.protocols.utils import ClientDisconnected
+
     if isinstance(exc, ClientDisconnected):
         logger.debug(
             "Client disconnected before response was sent",
-            extra={"endpoint": request.url.path, "method": request.method}
+            extra={"endpoint": request.url.path, "method": request.method},
         )
         return JSONResponse(
             status_code=499,  # nginx-style "Client Closed Request"
@@ -207,14 +215,17 @@ async def generic_exception_handler(request: Request, exc: Exception):
     # Check for ExceptionGroups that wrap only ClientDisconnected
     if isinstance(exc, (BaseExceptionGroup, ExceptionGroup)):
         non_disconnect = [
-            e for e in exc.exceptions
-            if not isinstance(e, (ClientDisconnected, BaseExceptionGroup, ExceptionGroup))
+            e
+            for e in exc.exceptions
+            if not isinstance(
+                e, (ClientDisconnected, BaseExceptionGroup, ExceptionGroup)
+            )
         ]
         # If every leaf exception is ClientDisconnected, treat it the same way
         if not non_disconnect:
             logger.debug(
                 "Client disconnected (via ExceptionGroup) before response was sent",
-                extra={"endpoint": request.url.path, "method": request.method}
+                extra={"endpoint": request.url.path, "method": request.method},
             )
             return JSONResponse(
                 status_code=499,
@@ -226,7 +237,11 @@ async def generic_exception_handler(request: Request, exc: Exception):
     logger.error(
         f"[ALERT] Unhandled Server Exception: {type(exc).__name__}",
         exc_info=True,
-        extra={"request_id": req_id, "endpoint": request.url.path, "method": request.method}
+        extra={
+            "request_id": req_id,
+            "endpoint": request.url.path,
+            "method": request.method,
+        },
     )
     capture_exception_with_context(exc, error_category="api_error")
     return JSONResponse(
@@ -258,6 +273,7 @@ from knowledge_graph.neo4j_client import get_neo4j_client
 import time
 import os
 
+
 @app.get("/health")
 def health_check():
     """
@@ -288,7 +304,11 @@ def health_ready_check(db: Session = Depends(get_db)):
         checks["database"] = {"status": "healthy", "latency_ms": latency}
     except Exception as e:
         latency = int((time.time() - pg_start) * 1000)
-        checks["database"] = {"status": "unhealthy", "latency_ms": latency, "error": "Database connection failed"}
+        checks["database"] = {
+            "status": "unhealthy",
+            "latency_ms": latency,
+            "error": "Database connection failed",
+        }
         overall_status = "error"
 
     # 2. Check Neo4j
@@ -301,9 +321,13 @@ def health_ready_check(db: Session = Depends(get_db)):
         neo4j_client.close()
     except Exception as e:
         latency = int((time.time() - neo4j_start) * 1000)
-        checks["neo4j"] = {"status": "unhealthy", "latency_ms": latency, "error": "Neo4j connection failed"}
+        checks["neo4j"] = {
+            "status": "unhealthy",
+            "latency_ms": latency,
+            "error": "Neo4j connection failed",
+        }
         overall_status = "error"
-        
+
     # 3. Check Storage
     storage_start = time.time()
     try:
@@ -316,14 +340,14 @@ def health_ready_check(db: Session = Depends(get_db)):
             raise PermissionError("Workspace directory is not writable")
     except Exception as e:
         latency = int((time.time() - storage_start) * 1000)
-        checks["storage"] = {"status": "unhealthy", "latency_ms": latency, "error": "Storage access failed"}
+        checks["storage"] = {
+            "status": "unhealthy",
+            "latency_ms": latency,
+            "error": "Storage access failed",
+        }
         overall_status = "error"
 
-    response_payload = {
-        "status": overall_status,
-        "version": "0.1.0",
-        "checks": checks
-    }
+    response_payload = {"status": overall_status, "version": "0.1.0", "checks": checks}
 
     if overall_status != "ready":
         return JSONResponse(status_code=503, content=response_payload)

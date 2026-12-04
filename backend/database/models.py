@@ -1,4 +1,14 @@
-from sqlalchemy import Column, String, JSON, DateTime, Integer, Text, ForeignKey, Float, Boolean
+from sqlalchemy import (
+    Column,
+    String,
+    JSON,
+    DateTime,
+    Integer,
+    Text,
+    ForeignKey,
+    Float,
+    Boolean,
+)
 from sqlalchemy.sql import func
 from .connection import Base
 
@@ -17,7 +27,9 @@ class User(Base):
     consent_version = Column(String, default="v1.0", nullable=True)
     mfa_enabled = Column(Boolean, default=False, nullable=False)
     mfa_secret = Column(String, nullable=True)  # Fernet encrypted TOTP secret
-    mfa_recovery_codes = Column(JSON, default=list, nullable=True)  # SHA-256 hashed recovery codes
+    mfa_recovery_codes = Column(
+        JSON, default=list, nullable=True
+    )  # SHA-256 hashed recovery codes
     must_change_password = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -60,6 +72,7 @@ class AuditLog(Base):
     details = Column(JSON)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+
 class ApiRateLimit(Base):
     __tablename__ = "api_rate_limits"
     key = Column(String, primary_key=True)
@@ -76,4 +89,3 @@ class RefreshToken(Base):
     revoked = Column(Boolean, default=False, nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
-

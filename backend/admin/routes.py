@@ -233,4 +233,3 @@ def update_org_member_role(
         "old_role": old_role,
         "new_role": payload.role,
     }
-

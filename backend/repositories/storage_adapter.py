@@ -24,8 +24,12 @@ import zipfile
 from core.logger import logger
 
 # Limits (tunable via env if needed)
-MAX_COMPRESSED_SIZE = int(os.getenv("MAX_COMPRESSED_ZIP_BYTES", 50 * 1024 * 1024))  # 50 MB default
-MAX_UNCOMPRESSED_SIZE = int(os.getenv("MAX_UNCOMPRESSED_ZIP_BYTES", 250 * 1024 * 1024))  # 250 MB default
+MAX_COMPRESSED_SIZE = int(
+    os.getenv("MAX_COMPRESSED_ZIP_BYTES", 50 * 1024 * 1024)
+)  # 50 MB default
+MAX_UNCOMPRESSED_SIZE = int(
+    os.getenv("MAX_UNCOMPRESSED_ZIP_BYTES", 250 * 1024 * 1024)
+)  # 250 MB default
 MAX_FILE_COUNT = int(os.getenv("MAX_ZIP_FILE_COUNT", 10_000))  # 10,000 files default
 
 # ZIP magic bytes: PK\x03\x04 (normal), PK\x05\x06 (empty), PK\x07\x08 (spanned)
@@ -149,10 +153,11 @@ class LocalStorageAdapter:
                         )
 
                     # --- Zip-Slip: resolve and verify target path ---
-                    target = os.path.realpath(
-                        os.path.join(extract_path, info.filename)
-                    )
-                    if not (target.startswith(safe_root) or target == safe_root.rstrip(os.sep)):
+                    target = os.path.realpath(os.path.join(extract_path, info.filename))
+                    if not (
+                        target.startswith(safe_root)
+                        or target == safe_root.rstrip(os.sep)
+                    ):
                         raise ZipSlipError(
                             f"ZIP entry escapes extraction directory: "
                             f"{info.filename!r} → {target}"
@@ -162,9 +167,7 @@ class LocalStorageAdapter:
                     # External symlink attribute (Unix): high-order bits = 0xA000
                     unix_attrs = info.external_attr >> 16
                     if unix_attrs and stat.S_ISLNK(unix_attrs):
-                        raise ZipSlipError(
-                            f"Symlink entry rejected: {info.filename!r}"
-                        )
+                        raise ZipSlipError(f"Symlink entry rejected: {info.filename!r}")
 
                 # All checks passed → extract
                 zf.extractall(extract_path)

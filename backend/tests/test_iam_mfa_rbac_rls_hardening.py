@@ -39,8 +39,12 @@ from auth.mfa_handler import (
     verify_totp,
     generate_totp_setup_info,
 )
-from core.rate_limit import reset_rate_limits, get_client_ip, check_rate_limit, RateLimitExceeded
-
+from core.rate_limit import (
+    reset_rate_limits,
+    get_client_ip,
+    check_rate_limit,
+    RateLimitExceeded,
+)
 
 # Ensure all tables exist on the shared test engine
 Base.metadata.create_all(bind=engine)
@@ -49,6 +53,7 @@ Base.metadata.create_all(bind=engine)
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(scope="function")
 def db_session():
@@ -71,6 +76,7 @@ def db_session():
 @pytest.fixture(scope="function")
 def client(db_session):
     """Provide FastAPI test client with database dependency override."""
+
     def _override_get_db():
         try:
             yield db_session
@@ -83,7 +89,9 @@ def client(db_session):
     app.dependency_overrides.pop(get_db, None)
 
 
-def _create_user(session, email, role, org_id, password="StrongPassword123!", mfa_enabled=False):
+def _create_user(
+    session, email, role, org_id, password="StrongPassword123!", mfa_enabled=False
+):
     """Helper to create and return a test user in DB."""
     uid = f"user-{uuid.uuid4().hex[:8]}"
     pwd_hash = get_password_hash(password)
@@ -119,6 +127,7 @@ def _auth_cookie(user_id, role, org_id, email):
 # 1. BOLA (IDOR) & Tenant Isolation Tests
 # ---------------------------------------------------------------------------
 
+
 def test_bola_cross_tenant_repositories_blocked(client, db_session):
     """User in Org Beta cannot read or modify Org Alpha's repository (returns 403)."""
     user_alpha = _create_user(db_session, "alice@alpha.com", "Developer", "org-alpha")
@@ -133,15 +142,21 @@ def test_bola_cross_tenant_repositories_blocked(client, db_session):
     db_session.commit()
 
     # User Alpha can access
-    headers_alpha = _auth_headers(user_alpha.user_id, user_alpha.role, "org-alpha", user_alpha.email)
+    headers_alpha = _auth_headers(
+        user_alpha.user_id, user_alpha.role, "org-alpha", user_alpha.email
+    )
     res_alpha = client.get("/repositories/repo-alpha-101", headers=headers_alpha)
     assert res_alpha.status_code == 200
 
     # User Beta access MUST be rejected with 403
-    headers_beta = _auth_headers(user_beta.user_id, user_beta.role, "org-beta", user_beta.email)
+    headers_beta = _auth_headers(
+        user_beta.user_id, user_beta.role, "org-beta", user_beta.email
+    )
     res_beta = client.get("/repositories/repo-alpha-101", headers=headers_beta)
     assert res_beta.status_code == 403
-    error_msg = res_beta.json().get("error", {}).get("message") or res_beta.json().get("detail", "")
+    error_msg = res_beta.json().get("error", {}).get("message") or res_beta.json().get(
+        "detail", ""
+    )
     assert "Access denied: Resource does not belong to your organization" in error_msg
 
 
@@ -165,7 +180,9 @@ def test_bola_cross_tenant_analysis_endpoints_blocked(client, db_session):
     db_session.add(job_alpha)
     db_session.commit()
 
-    headers_beta = _auth_headers(user_beta.user_id, user_beta.role, "org-beta", user_beta.email)
+    headers_beta = _auth_headers(
+        user_beta.user_id, user_beta.role, "org-beta", user_beta.email
+    )
 
     endpoints_to_test = [
         "/repositories/jobs/job-alpha-001",
@@ -178,8 +195,12 @@ def test_bola_cross_tenant_analysis_endpoints_blocked(client, db_session):
 
     for ep in endpoints_to_test:
         resp = client.get(ep, headers=headers_beta)
-        assert resp.status_code == 403, f"Endpoint {ep} allowed cross-tenant access! Status: {resp.status_code}"
-        error_msg = resp.json().get("error", {}).get("message") or resp.json().get("detail", "")
+        assert (
+            resp.status_code == 403
+        ), f"Endpoint {ep} allowed cross-tenant access! Status: {resp.status_code}"
+        error_msg = resp.json().get("error", {}).get("message") or resp.json().get(
+            "detail", ""
+        )
         assert "Access denied" in error_msg
 
     # Export report endpoint also blocks cross-tenant
@@ -202,7 +223,9 @@ def test_tenant_scoped_listings(client, db_session):
     db_session.add_all([r1, r2, r3])
     db_session.commit()
 
-    headers_alpha = _auth_headers(user_alpha.user_id, user_alpha.role, "org-alpha", user_alpha.email)
+    headers_alpha = _auth_headers(
+        user_alpha.user_id, user_alpha.role, "org-alpha", user_alpha.email
+    )
     res = client.get("/repositories/", headers=headers_alpha)
     assert res.status_code == 200
     repos = res.json()["repositories"]
@@ -216,8 +239,10 @@ def test_tenant_scoped_listings(client, db_session):
 # 2. Rate Limiting & Anti-IP Spoofing Tests
 # ---------------------------------------------------------------------------
 
+
 def test_rate_limiter_anti_ip_spoofing():
     """Verify get_client_ip ignores X-Forwarded-For when TRUSTED_PROXY_COUNT is not set or 0."""
+
     class DummyClient:
         host = "192.168.1.100"
 
@@ -260,6 +285,7 @@ def test_rate_limiter_returns_429_with_retry_after():
 # ---------------------------------------------------------------------------
 # 3. Argon2id Password Hashing & Complexity Tests
 # ---------------------------------------------------------------------------
+
 
 def test_argon2id_hashing_parameters_and_verification():
     """Verify Argon2id produces valid hash and respects timing/memory parameters."""
@@ -307,16 +333,25 @@ def test_anti_user_enumeration_timing(client, db_session):
     """Verify non-existent email on /auth/login returns 401 without revealing user existence."""
     res = client.post(
         "/auth/login",
-        json={"email": "nonexistent_user_9999@acme.com", "password": "WrongPassword123!"},
+        json={
+            "email": "nonexistent_user_9999@acme.com",
+            "password": "WrongPassword123!",
+        },
     )
     assert res.status_code == 401
-    error_msg = res.json().get("error", {}).get("message") or res.json().get("detail", "")
-    assert "Invalid login credentials" in error_msg or "Invalid email or password" in error_msg
+    error_msg = res.json().get("error", {}).get("message") or res.json().get(
+        "detail", ""
+    )
+    assert (
+        "Invalid login credentials" in error_msg
+        or "Invalid email or password" in error_msg
+    )
 
 
 # ---------------------------------------------------------------------------
 # 4. Multi-Factor Authentication (TOTP 2FA) Lifecycle Tests
 # ---------------------------------------------------------------------------
+
 
 def test_mfa_full_lifecycle(client, db_session):
     """
@@ -330,7 +365,9 @@ def test_mfa_full_lifecycle(client, db_session):
     7. Disable (/auth/mfa/disable) validates password + TOTP and disables MFA
     """
     pwd = "SecureMfaUserPass123!"
-    user = _create_user(db_session, "mfa_tester@acme.com", "Developer", "org-acme", password=pwd)
+    user = _create_user(
+        db_session, "mfa_tester@acme.com", "Developer", "org-acme", password=pwd
+    )
     auth_headers = _auth_headers(user.user_id, user.role, "org-acme", user.email)
 
     # 1. Setup MFA
@@ -339,14 +376,19 @@ def test_mfa_full_lifecycle(client, db_session):
     setup_data = res_setup.json()
     secret = setup_data["secret"]
     recovery_codes = setup_data["recovery_codes"]
-    assert "otpauth://totp/CodeAtlas:mfa_tester%40acme.com" in setup_data["provisioning_uri"]
+    assert (
+        "otpauth://totp/CodeAtlas:mfa_tester%40acme.com"
+        in setup_data["provisioning_uri"]
+    )
     assert len(recovery_codes) == 8
 
     # 2. Verify with valid TOTP code
     totp = pyotp.TOTP(secret)
     valid_code = totp.now()
 
-    res_verify = client.post("/auth/mfa/verify", json={"code": valid_code}, headers=auth_headers)
+    res_verify = client.post(
+        "/auth/mfa/verify", json={"code": valid_code}, headers=auth_headers
+    )
     assert res_verify.status_code == 200
     assert res_verify.json()["message"] == "MFA enabled successfully"
 
@@ -355,7 +397,9 @@ def test_mfa_full_lifecycle(client, db_session):
     assert user.mfa_enabled is True
 
     # 3. Login returns mfa_required
-    res_login = client.post("/auth/login", json={"email": "mfa_tester@acme.com", "password": pwd})
+    res_login = client.post(
+        "/auth/login", json={"email": "mfa_tester@acme.com", "password": pwd}
+    )
     assert res_login.status_code == 200
     login_data = res_login.json()
     assert login_data.get("mfa_required") is True
@@ -367,7 +411,9 @@ def test_mfa_full_lifecycle(client, db_session):
         json={"mfa_token": mfa_token, "code": "000000"},
     )
     assert res_invalid_chal.status_code == 401
-    error_msg = res_invalid_chal.json().get("error", {}).get("message") or res_invalid_chal.json().get("detail", "")
+    error_msg = res_invalid_chal.json().get("error", {}).get(
+        "message"
+    ) or res_invalid_chal.json().get("detail", "")
     assert "Invalid MFA code" in error_msg
 
     # 5. Challenge with valid TOTP
@@ -376,10 +422,15 @@ def test_mfa_full_lifecycle(client, db_session):
         json={"mfa_token": mfa_token, "code": totp.now()},
     )
     assert res_valid_chal.status_code == 200
-    assert "access_token" in res_valid_chal.cookies or "access_token" in res_valid_chal.json()
+    assert (
+        "access_token" in res_valid_chal.cookies
+        or "access_token" in res_valid_chal.json()
+    )
 
     # 6. Challenge using recovery code
-    res_login2 = client.post("/auth/login", json={"email": "mfa_tester@acme.com", "password": pwd})
+    res_login2 = client.post(
+        "/auth/login", json={"email": "mfa_tester@acme.com", "password": pwd}
+    )
     mfa_token2 = res_login2.json()["mfa_token"]
     test_recovery_code = recovery_codes[0]
 
@@ -390,7 +441,9 @@ def test_mfa_full_lifecycle(client, db_session):
     assert res_recovery.status_code == 200
 
     # Reuse of the same recovery code MUST be rejected (one-time use)
-    res_login3 = client.post("/auth/login", json={"email": "mfa_tester@acme.com", "password": pwd})
+    res_login3 = client.post(
+        "/auth/login", json={"email": "mfa_tester@acme.com", "password": pwd}
+    )
     mfa_token3 = res_login3.json()["mfa_token"]
     res_reuse = client.post(
         "/auth/mfa/challenge",
@@ -415,6 +468,7 @@ def test_mfa_full_lifecycle(client, db_session):
 # 5. Role-Based Access Control (RBAC) Enforcement Tests
 # ---------------------------------------------------------------------------
 
+
 def test_rbac_viewer_restricted(client, db_session):
     """Viewer cannot upload repos, reanalyze, or delete jobs/repos (HTTP 403)."""
     viewer = _create_user(db_session, "viewer@acme.com", "Viewer", "org-acme")
@@ -429,13 +483,19 @@ def test_rbac_viewer_restricted(client, db_session):
     assert res_del_repo.status_code == 403
 
     # Attempt reanalysis -> 403
-    res_reanalyze = client.post("/repositories/dummy-repo-123/reanalyze", headers=headers)
+    res_reanalyze = client.post(
+        "/repositories/dummy-repo-123/reanalyze", headers=headers
+    )
     assert res_reanalyze.status_code == 403
 
     # Attempt upload -> 403
     res_upload = client.post(
         "/repositories/upload",
-        data={"project_name": "Test", "source_type": "git", "git_url": "https://github.com/org/repo"},
+        data={
+            "project_name": "Test",
+            "source_type": "git",
+            "git_url": "https://github.com/org/repo",
+        },
         headers=headers,
     )
     assert res_upload.status_code == 403
@@ -456,8 +516,15 @@ def test_rbac_developer_cannot_delete(client, db_session):
 def test_rbac_owner_can_delete_within_org(client, db_session):
     """Organization Owner CAN delete their own organization's jobs and repositories."""
     owner = _create_user(db_session, "owner@acme.com", "Organization Owner", "org-acme")
-    repo = Repository(repo_id="repo-del-1", name="to-delete", organization_id="org-acme")
-    job = AnalysisJob(job_id="job-del-1", repo_id="repo-del-1", status="COMPLETED", organization_id="org-acme")
+    repo = Repository(
+        repo_id="repo-del-1", name="to-delete", organization_id="org-acme"
+    )
+    job = AnalysisJob(
+        job_id="job-del-1",
+        repo_id="repo-del-1",
+        status="COMPLETED",
+        organization_id="org-acme",
+    )
     db_session.add_all([repo, job])
     db_session.commit()
 
@@ -476,7 +543,9 @@ def test_rbac_org_member_role_update(client, db_session):
     """Organization Owner can update member roles in their org, but cross-org updates are blocked."""
     owner = _create_user(db_session, "owner@acme.com", "Organization Owner", "org-acme")
     member = _create_user(db_session, "worker@acme.com", "Viewer", "org-acme")
-    other_org_user = _create_user(db_session, "stranger@other.com", "Viewer", "org-other")
+    other_org_user = _create_user(
+        db_session, "stranger@other.com", "Viewer", "org-other"
+    )
 
     headers_owner = _auth_headers(owner.user_id, owner.role, "org-acme", owner.email)
 
@@ -502,6 +571,7 @@ def test_rbac_org_member_role_update(client, db_session):
 # 6. Supabase Row-Level Security (RLS) SQL Migration Validation
 # ---------------------------------------------------------------------------
 
+
 def test_supabase_migration_rls_policies_valid():
     """Verify 00005_tenant_isolation_rls_mfa.sql contains robust RLS policies on all 5 tables."""
     migration_path = os.path.join(
@@ -510,14 +580,24 @@ def test_supabase_migration_rls_policies_valid():
         "migrations",
         "00005_tenant_isolation_rls_mfa.sql",
     )
-    assert os.path.isfile(migration_path), f"Migration file not found at {migration_path}"
+    assert os.path.isfile(
+        migration_path
+    ), f"Migration file not found at {migration_path}"
 
     with open(migration_path, "r", encoding="utf-8") as f:
         sql = f.read()
 
     # Core tables with RLS enabled
-    for table in ["users", "repositories", "analysis_jobs", "audit_logs", "refresh_tokens"]:
-        assert f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY;" in sql, f"RLS not enabled on {table}"
+    for table in [
+        "users",
+        "repositories",
+        "analysis_jobs",
+        "audit_logs",
+        "refresh_tokens",
+    ]:
+        assert (
+            f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY;" in sql
+        ), f"RLS not enabled on {table}"
 
     # Non-BYPASSRLS role configuration
     assert "CREATE ROLE codeatlas_app WITH LOGIN NOBYPASSRLS" in sql
@@ -528,8 +608,8 @@ def test_supabase_migration_rls_policies_valid():
     assert "current_app_user_id()" in sql
 
     # Tenant isolation policies
-    assert 'ON users' in sql
-    assert 'ON repositories' in sql
-    assert 'ON analysis_jobs' in sql
-    assert 'ON audit_logs' in sql
-    assert 'ON refresh_tokens' in sql
+    assert "ON users" in sql
+    assert "ON repositories" in sql
+    assert "ON analysis_jobs" in sql
+    assert "ON audit_logs" in sql
+    assert "ON refresh_tokens" in sql

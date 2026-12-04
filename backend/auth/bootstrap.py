@@ -34,8 +34,14 @@ def bootstrap_admin_user(db: Session = None) -> Optional[User]:
     clean_password = admin_password.strip()
 
     # Reject known weak passwords
-    if clean_password.lower() in KNOWN_WEAK_PLACEHOLDERS or clean_password.lower() in ("admin123", "password", "admin"):
-        raise ValueError("BOOTSTRAP_ADMIN_PASSWORD cannot be a default or placeholder password.")
+    if clean_password.lower() in KNOWN_WEAK_PLACEHOLDERS or clean_password.lower() in (
+        "admin123",
+        "password",
+        "admin",
+    ):
+        raise ValueError(
+            "BOOTSTRAP_ADMIN_PASSWORD cannot be a default or placeholder password."
+        )
 
     # Enforce password complexity
     validate_password_complexity(clean_password)
@@ -63,7 +69,9 @@ def bootstrap_admin_user(db: Session = None) -> Optional[User]:
         db.add(admin_user)
         db.commit()
         db.refresh(admin_user)
-        logger.info(f"Bootstrap administrator created: {admin_email} (must_change_password=True)")
+        logger.info(
+            f"Bootstrap administrator created: {admin_email} (must_change_password=True)"
+        )
         return admin_user
     except Exception as e:
         logger.error(f"Failed to bootstrap admin user: {e}")

@@ -74,7 +74,9 @@ def register(client, **overrides):
 
 
 class TestRegisterIgnoresClientRoleAndOrg:
-    @pytest.mark.parametrize("sent_role", ["Admin", "Organization Owner", "Viewer", "superuser"])
+    @pytest.mark.parametrize(
+        "sent_role", ["Admin", "Organization Owner", "Viewer", "superuser"]
+    )
     def test_client_sent_role_is_ignored(self, client, db_session, sent_role):
         res, email = register(client, role=sent_role)
         assert res.status_code == 200, res.text
@@ -83,7 +85,9 @@ class TestRegisterIgnoresClientRoleAndOrg:
         stored = db_session.query(User).filter(User.email == email).one()
         assert stored.role == ROLE_DEVELOPER
 
-    def test_client_cannot_join_an_existing_organization(self, client, db_session, victim):
+    def test_client_cannot_join_an_existing_organization(
+        self, client, db_session, victim
+    ):
         res, email = register(client, role="Admin", organization_id=VICTIM_ORG)
         assert res.status_code == 200, res.text
 
@@ -95,7 +99,10 @@ class TestRegisterIgnoresClientRoleAndOrg:
         assert stored.organization_id != VICTIM_ORG
         assert stored.role == ROLE_DEVELOPER
         # The victim's org still has exactly one member.
-        assert db_session.query(User).filter(User.organization_id == VICTIM_ORG).count() == 1
+        assert (
+            db_session.query(User).filter(User.organization_id == VICTIM_ORG).count()
+            == 1
+        )
 
     def test_issued_tokens_carry_server_assigned_role_and_org(self, client, victim):
         res, _ = register(client, role="Admin", organization_id=VICTIM_ORG)
@@ -114,12 +121,16 @@ class TestRegisterIgnoresClientRoleAndOrg:
         assert first.status_code == second.status_code == 200
         assert first.json()["organization_id"] != second.json()["organization_id"]
 
-    def test_audit_log_records_assigned_role_not_requested_one(self, client, db_session):
+    def test_audit_log_records_assigned_role_not_requested_one(
+        self, client, db_session
+    ):
         res, email = register(client, role="Admin")
         assert res.status_code == 200, res.text
         entry = (
             db_session.query(AuditLog)
-            .filter(AuditLog.user_id == res.json()["user_id"], AuditLog.action == "register")
+            .filter(
+                AuditLog.user_id == res.json()["user_id"], AuditLog.action == "register"
+            )
             .one()
         )
         assert entry.details["role"] == ROLE_DEVELOPER

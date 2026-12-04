@@ -91,15 +91,15 @@ ALLOWED_JOB_STATUSES = {
 
 # --- Private / reserved IP ranges to block (SSRF protection) ----------------
 _BLOCKED_NETWORKS = [
-    ipaddress.ip_network("127.0.0.0/8"),        # Loopback
-    ipaddress.ip_network("10.0.0.0/8"),          # RFC-1918
-    ipaddress.ip_network("172.16.0.0/12"),       # RFC-1918
-    ipaddress.ip_network("192.168.0.0/16"),      # RFC-1918
-    ipaddress.ip_network("169.254.0.0/16"),      # Link-local / cloud metadata
-    ipaddress.ip_network("0.0.0.0/8"),           # "This network"
-    ipaddress.ip_network("::1/128"),             # IPv6 loopback
-    ipaddress.ip_network("fc00::/7"),            # IPv6 ULA
-    ipaddress.ip_network("fe80::/10"),           # IPv6 link-local
+    ipaddress.ip_network("127.0.0.0/8"),  # Loopback
+    ipaddress.ip_network("10.0.0.0/8"),  # RFC-1918
+    ipaddress.ip_network("172.16.0.0/12"),  # RFC-1918
+    ipaddress.ip_network("192.168.0.0/16"),  # RFC-1918
+    ipaddress.ip_network("169.254.0.0/16"),  # Link-local / cloud metadata
+    ipaddress.ip_network("0.0.0.0/8"),  # "This network"
+    ipaddress.ip_network("::1/128"),  # IPv6 loopback
+    ipaddress.ip_network("fc00::/7"),  # IPv6 ULA
+    ipaddress.ip_network("fe80::/10"),  # IPv6 link-local
 ]
 
 
@@ -146,7 +146,9 @@ def validate_git_url(url: str) -> str:
 
     # --- DNS resolution → SSRF check ---
     try:
-        addr_infos = socket.getaddrinfo(hostname, None, socket.AF_UNSPEC, socket.SOCK_STREAM)
+        addr_infos = socket.getaddrinfo(
+            hostname, None, socket.AF_UNSPEC, socket.SOCK_STREAM
+        )
     except socket.gaierror:
         raise HTTPException(
             status_code=400,
@@ -183,6 +185,7 @@ def clone_git_repository(url: str, target_path: str, timeout: int = 120) -> None
     try:
         import git
         from git.exc import GitCommandError
+
         try:
             git.Repo.clone_from(
                 url,
@@ -423,12 +426,15 @@ def get_repositories(
     query = db.query(Repository.repo_id, Repository.name, Repository.organization_id)
     if str(current_user.get("role", "")).lower() != ROLE_ADMIN.lower():
         query = query.filter(
-            Repository.organization_id == current_user.get("organization_id", "org-default")
+            Repository.organization_id
+            == current_user.get("organization_id", "org-default")
         )
 
     if search:
         # Parameterized search escaping SQL LIKE wildcards
-        escaped_search = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        escaped_search = (
+            search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        )
         query = query.filter(Repository.name.ilike(f"%{escaped_search}%"))
 
     repos = query.order_by(order_expr).offset(skip).limit(limit).all()
@@ -475,7 +481,8 @@ def get_all_jobs(
     )
     if str(current_user.get("role", "")).lower() != ROLE_ADMIN.lower():
         query = query.filter(
-            AnalysisJob.organization_id == current_user.get("organization_id", "org-default")
+            AnalysisJob.organization_id
+            == current_user.get("organization_id", "org-default")
         )
 
     if status:
@@ -488,15 +495,12 @@ def get_all_jobs(
         query = query.filter(AnalysisJob.status == norm_status)
 
     if search:
-        escaped_search = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        escaped_search = (
+            search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        )
         query = query.filter(AnalysisJob.project_name.ilike(f"%{escaped_search}%"))
 
-    jobs = (
-        query.order_by(order_expr)
-        .offset(skip)
-        .limit(limit)
-        .all()
-    )
+    jobs = query.order_by(order_expr).offset(skip).limit(limit).all()
     return {
         "jobs": [
             {

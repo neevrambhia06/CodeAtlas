@@ -18,6 +18,7 @@ from sqlalchemy import func
 
 from core.logger import logger, job_id_var, repo_id_var
 from core.secret_redactor import redact_dict
+
 # Max 2 concurrent heavy analysis jobs to prevent server exhaustion
 job_semaphore = asyncio.Semaphore(2)
 
@@ -130,7 +131,7 @@ def validate_finding(finding: Any, graph_data: dict) -> bool:
             continue
         if not hasattr(finding, list_attr):
             continue
-            
+
         ref_list = getattr(finding, list_attr)
         valid_refs = []
         for ref in ref_list:
@@ -138,7 +139,7 @@ def validate_finding(finding: Any, graph_data: dict) -> bool:
                 logger.warning(
                     f"Validation Warning: Unmatched entity reference '{ref}' in {finding_category}.{list_attr}"
                 )
-                valid_refs.append(ref) # Keep it, LLM might use names
+                valid_refs.append(ref)  # Keep it, LLM might use names
             else:
                 valid_refs.append(ref)
         setattr(finding, list_attr, valid_refs)
@@ -178,10 +179,16 @@ class JobRunner:
                 # Set Contextvars
                 job_id_var.set(job_id)
                 repo_id_var.set(extract_path or "mock_repo_id")
-                
-                logger.info("repository ingestion started", extra={"operation": "Repository Ingestion Start"})
+
+                logger.info(
+                    "repository ingestion started",
+                    extra={"operation": "Repository Ingestion Start"},
+                )
                 await JobRunner._update_job_status(job_id, "INGESTING", started=True)
-                logger.info("repository ingestion completed", extra={"operation": "Repository Ingestion End"})
+                logger.info(
+                    "repository ingestion completed",
+                    extra={"operation": "Repository Ingestion End"},
+                )
 
                 # Stage 2: Parsing (CPU Bound - Run in ProcessPool)
                 logger.info("parsing started", extra={"operation": "Parsing Start"})
@@ -216,7 +223,10 @@ class JobRunner:
                                 os.remove(zip_file)
                             logger.info(
                                 "workspace wiped immediately after AST parsing",
-                                extra={"operation": "Workspace Wiped", "path": extract_path},
+                                extra={
+                                    "operation": "Workspace Wiped",
+                                    "path": extract_path,
+                                },
                             )
                         except Exception as cleanup_err:
                             logger.warning(
@@ -278,8 +288,11 @@ class JobRunner:
                 ]
                 valid_gaps = [g for g in gaps if validate_finding(g, graph_data)]
 
-                logger.info("reasoning stage completed", extra={"operation": "Reasoning Stage End"})
-                
+                logger.info(
+                    "reasoning stage completed",
+                    extra={"operation": "Reasoning Stage End"},
+                )
+
                 await JobRunner._update_job_status(job_id, "PERSISTING")
                 # Persist findings to DB
                 try:
@@ -302,9 +315,15 @@ class JobRunner:
                         job.findings = redact_dict(raw_findings)
                         job.graph_preview = redact_dict(graph_data)
                         db.commit()
-                        logger.info("database persistence completed", extra={"operation": "Database Persistence End"})
+                        logger.info(
+                            "database persistence completed",
+                            extra={"operation": "Database Persistence End"},
+                        )
                     else:
-                        logger.warning("Job not found during persistence.", extra={"operation": "Job Persistence Failed"})
+                        logger.warning(
+                            "Job not found during persistence.",
+                            extra={"operation": "Job Persistence Failed"},
+                        )
                 except Exception as db_e:
                     logger.error(f"Database error during persistence: {db_e}")
                     raise Exception(f"Database error during persistence: {db_e}")
@@ -316,7 +335,9 @@ class JobRunner:
                 logger.info("job completed", extra={"operation": "Job Complete"})
 
             except Exception as e:
-                logger.error("job failed", exc_info=True, extra={"operation": "Job Error"})
+                logger.error(
+                    "job failed", exc_info=True, extra={"operation": "Job Error"}
+                )
                 capture_exception_with_context(e, error_category="analysis_error")
                 await JobRunner._update_job_status(
                     job_id, "FAILED", error_msg=str(e), completed=True
@@ -325,12 +346,17 @@ class JobRunner:
                 # Wipe temporary workspace immediately after pipeline
                 # completes (success or failure) to prevent lingering
                 # untrusted code on disk.
-                if extract_path and extract_path.startswith("/tmp/codeatlas_workspace/"):
+                if extract_path and extract_path.startswith(
+                    "/tmp/codeatlas_workspace/"
+                ):
                     try:
                         shutil.rmtree(extract_path, ignore_errors=True)
                         logger.info(
                             "workspace cleaned up",
-                            extra={"operation": "Workspace Cleanup", "path": extract_path},
+                            extra={
+                                "operation": "Workspace Cleanup",
+                                "path": extract_path,
+                            },
                         )
                     except Exception as cleanup_err:
                         logger.warning(

@@ -28,11 +28,13 @@ engine_kwargs = {
     "pool_pre_ping": True,  # Detect stale connections before using them
 }
 if not is_sqlite:
-    engine_kwargs.update({
-        "pool_size": int(os.getenv("DB_POOL_SIZE", "10")),
-        "max_overflow": int(os.getenv("DB_MAX_OVERFLOW", "20")),
-        "pool_timeout": int(os.getenv("DB_POOL_TIMEOUT", "30")),
-    })
+    engine_kwargs.update(
+        {
+            "pool_size": int(os.getenv("DB_POOL_SIZE", "10")),
+            "max_overflow": int(os.getenv("DB_MAX_OVERFLOW", "20")),
+            "pool_timeout": int(os.getenv("DB_POOL_TIMEOUT", "30")),
+        }
+    )
     # Supabase pooler (port 6543) uses pgbouncer in transaction mode.
     # Append sslmode=require if not already specified in the URL.
     if "sslmode" not in DATABASE_URL:
@@ -40,10 +42,10 @@ if not is_sqlite:
         DATABASE_URL = f"{DATABASE_URL}{separator}sslmode=require"
 else:
     from sqlalchemy.pool import StaticPool
-    engine_kwargs.update({
-        "connect_args": {"check_same_thread": False},
-        "poolclass": StaticPool
-    })
+
+    engine_kwargs.update(
+        {"connect_args": {"check_same_thread": False}, "poolclass": StaticPool}
+    )
 
 engine = create_engine(DATABASE_URL, **engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

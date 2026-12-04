@@ -16,7 +16,6 @@ import math
 import re
 from typing import Callable, Optional, Union
 
-
 REDACTION_PLACEHOLDER = "[REDACTED_SECRET]"
 
 
@@ -45,7 +44,9 @@ _SECRET_RULES: list[tuple[re.Pattern, Optional[Callable[[re.Match], str]], str]]
     ),
     # JWTs (three base-64-url segments separated by dots)
     (
-        re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"),
+        re.compile(
+            r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"
+        ),
         None,
         "JWT",
     ),
@@ -157,6 +158,7 @@ _TOKEN_RE = re.compile(r"[A-Za-z0-9/+=_\-]{16,}")
 
 def _redact_high_entropy_tokens(text: str) -> str:
     """Replace high-entropy tokens that weren't caught by structural patterns."""
+
     def _replacer(m: re.Match) -> str:
         token = m.group()
         if REDACTION_PLACEHOLDER in token:
@@ -171,6 +173,7 @@ def _redact_high_entropy_tokens(text: str) -> str:
 # ---------------------------------------------------------------------------
 # Convenience: deep-redact a dict tree (for evidence JSONB payloads)
 # ---------------------------------------------------------------------------
+
 
 def redact_dict(obj: Union[dict, list, str, None]) -> Union[dict, list, str, None]:
     """

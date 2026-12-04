@@ -11,7 +11,6 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-
 # Safe HTTP methods that do not modify state (RFC 7231)
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
 
@@ -39,7 +38,11 @@ EXEMPT_PATHS = {
 
 def _get_allowed_origins() -> set:
     frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
-    origins = {url.strip() for url in frontend_url.split(",") if url.strip() and url.strip() != "*"}
+    origins = {
+        url.strip()
+        for url in frontend_url.split(",")
+        if url.strip() and url.strip() != "*"
+    }
     origins.add("http://localhost:3000")
     origins.add("http://127.0.0.1:3000")
     origins.add("http://localhost:8000")
@@ -83,7 +86,12 @@ class CSRFMiddleware(BaseHTTPMiddleware):
             if origin_base not in allowed_origins and origin not in allowed_origins:
                 return JSONResponse(
                     status_code=403,
-                    content={"error": {"code": 403, "message": "CSRF origin validation failed: untrusted origin"}},
+                    content={
+                        "error": {
+                            "code": 403,
+                            "message": "CSRF origin validation failed: untrusted origin",
+                        }
+                    },
                 )
         else:
             referer = request.headers.get("Referer")
@@ -93,7 +101,12 @@ class CSRFMiddleware(BaseHTTPMiddleware):
                 if ref_origin not in allowed_origins and referer not in allowed_origins:
                     return JSONResponse(
                         status_code=403,
-                        content={"error": {"code": 403, "message": "CSRF origin validation failed: untrusted referer"}},
+                        content={
+                            "error": {
+                                "code": 403,
+                                "message": "CSRF origin validation failed: untrusted referer",
+                            }
+                        },
                     )
 
         # Step B: Double-Submit Cookie verification
@@ -101,7 +114,12 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         if not csrf_cookie or not header_csrf:
             return JSONResponse(
                 status_code=403,
-                content={"error": {"code": 403, "message": "CSRF token missing in cookie or X-CSRF-Token header"}},
+                content={
+                    "error": {
+                        "code": 403,
+                        "message": "CSRF token missing in cookie or X-CSRF-Token header",
+                    }
+                },
             )
 
         if not hmac.compare_digest(csrf_cookie, header_csrf):

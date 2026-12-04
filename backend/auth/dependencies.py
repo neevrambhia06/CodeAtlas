@@ -117,7 +117,9 @@ class RoleChecker:
         # Store in lowercase for robust comparison
         self.allowed_roles = [r.lower() for r in allowed_roles]
 
-    def __call__(self, user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    def __call__(
+        self, user: Dict[str, Any] = Depends(get_current_user)
+    ) -> Dict[str, Any]:
         user_role = str(user.get("role", "")).lower()
         user_id = user.get("user_id", "Unknown")
         org_id = user.get("organization_id", "org-default")

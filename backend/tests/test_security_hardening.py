@@ -37,7 +37,9 @@ import zipfile
 from unittest.mock import patch, MagicMock
 
 # Set required environment variables before importing backend modules
-os.environ.setdefault("DATABASE_URL", "postgresql://mock_user:mock_pass@localhost:5432/mock_db")
+os.environ.setdefault(
+    "DATABASE_URL", "postgresql://mock_user:mock_pass@localhost:5432/mock_db"
+)
 os.environ.setdefault("LLM_API_KEY", "mock-llm-api-key-for-testing")
 os.environ.setdefault("JWT_SECRET", "mock-jwt-secret-key-for-testing-12345")
 
@@ -82,7 +84,9 @@ def _make_zip(files: dict[str, bytes]) -> bytes:
 class TestMagicByteValidation:
     def test_reject_non_zip_file(self, storage):
         """A file with wrong magic bytes must be rejected regardless of extension."""
-        fake = _FakeUploadFile(b"This is plain text disguised as a zip", filename="evil.zip")
+        fake = _FakeUploadFile(
+            b"This is plain text disguised as a zip", filename="evil.zip"
+        )
         with pytest.raises(ZipValidationError, match="magic byte mismatch"):
             storage.save_zip(fake, "test-repo-1")
 
@@ -113,6 +117,7 @@ class TestCompressedSizeLimit:
     def test_reject_oversized_compressed_archive(self, storage):
         """Archives exceeding MAX_COMPRESSED_SIZE should raise ZipBombError."""
         import repositories.storage_adapter as sa
+
         original = sa.MAX_COMPRESSED_SIZE
         sa.MAX_COMPRESSED_SIZE = 100
         try:
@@ -150,7 +155,9 @@ class TestZipBombDetection:
 
 
 class TestZipSlipPrevention:
-    def _make_malicious_zip(self, entry_name: str, content: bytes = b"payload") -> bytes:
+    def _make_malicious_zip(
+        self, entry_name: str, content: bytes = b"payload"
+    ) -> bytes:
         """Create a ZIP with an entry that tests path traversal or symlinks."""
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as zf:
@@ -205,11 +212,13 @@ class TestZipSlipPrevention:
 
     def test_allow_safe_nested_paths(self, storage, tmp_path):
         """Legitimate nested project structure must extract cleanly."""
-        zip_bytes = _make_zip({
-            "src/index.ts": b"console.log('hi')",
-            "src/utils/helpers.ts": b"export const add = (a, b) => a + b;",
-            "README.md": b"# Project Documentation",
-        })
+        zip_bytes = _make_zip(
+            {
+                "src/index.ts": b"console.log('hi')",
+                "src/utils/helpers.ts": b"export const add = (a, b) => a + b;",
+                "README.md": b"# Project Documentation",
+            }
+        )
         zip_path = str(tmp_path / "safe.zip")
         with open(zip_path, "wb") as f:
             f.write(zip_bytes)
@@ -474,7 +483,7 @@ def read_item(item_id: int):
 """
         result = redact_secrets(code)
         assert 'message = "Welcome to CodeAtlas!"' in result
-        assert 'read_item(item_id: int):' in result
+        assert "read_item(item_id: int):" in result
         assert "count = 100" in result
 
 
@@ -482,6 +491,7 @@ class TestEntropyDetection:
     def test_high_entropy_random_string_flagged(self):
         """Randomly generated tokens have high Shannon entropy and must be flagged."""
         import base64
+
         random_bytes = os.urandom(32)
         token = base64.b64encode(random_bytes).decode()
         assert _is_high_entropy_token(token) is True

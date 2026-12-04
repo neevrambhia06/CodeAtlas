@@ -58,6 +58,7 @@ def db_session():
 @pytest.fixture(scope="function")
 def client(db_session):
     """Test client fixture."""
+
     def _override_get_db():
         try:
             yield db_session
@@ -74,35 +75,52 @@ def client(db_session):
 # 1. CORS Configuration & Production Startup Validation
 # ===========================================================================
 
+
 def test_production_cors_fail_closed_on_missing_frontend_url():
     """In production, missing FRONTEND_URL must abort startup immediately."""
     with patch.dict(os.environ, {"ENVIRONMENT": "production", "FRONTEND_URL": ""}):
-        with pytest.raises(RuntimeError, match="FRONTEND_URL environment variable is required"):
+        with pytest.raises(
+            RuntimeError, match="FRONTEND_URL environment variable is required"
+        ):
             validate_cors_configuration()
 
 
 def test_production_cors_fail_closed_on_wildcard():
     """In production, wildcard '*' in FRONTEND_URL is strictly forbidden with allow_credentials=True."""
     with patch.dict(os.environ, {"ENVIRONMENT": "production", "FRONTEND_URL": "*"}):
-        with pytest.raises(RuntimeError, match="Wildcard '\\*' in FRONTEND_URL is strictly forbidden"):
+        with pytest.raises(
+            RuntimeError, match="Wildcard '\\*' in FRONTEND_URL is strictly forbidden"
+        ):
             validate_cors_configuration()
 
-    with patch.dict(os.environ, {"ENVIRONMENT": "production", "FRONTEND_URL": "https://app.codeatlas.dev, *"}):
-        with pytest.raises(RuntimeError, match="Wildcard '\\*' in FRONTEND_URL is strictly forbidden"):
+    with patch.dict(
+        os.environ,
+        {"ENVIRONMENT": "production", "FRONTEND_URL": "https://app.codeatlas.dev, *"},
+    ):
+        with pytest.raises(
+            RuntimeError, match="Wildcard '\\*' in FRONTEND_URL is strictly forbidden"
+        ):
             validate_cors_configuration()
 
 
 def test_production_cors_fail_closed_on_http_insecure_origin():
     """In production, origins must strictly use HTTPS."""
-    with patch.dict(os.environ, {"ENVIRONMENT": "production", "FRONTEND_URL": "http://app.codeatlas.dev"}):
-        with pytest.raises(RuntimeError, match="Insecure HTTP origin .* is forbidden in production"):
+    with patch.dict(
+        os.environ,
+        {"ENVIRONMENT": "production", "FRONTEND_URL": "http://app.codeatlas.dev"},
+    ):
+        with pytest.raises(
+            RuntimeError, match="Insecure HTTP origin .* is forbidden in production"
+        ):
             validate_cors_configuration()
 
 
 def test_production_cors_accepts_valid_https_origins():
     """In production, valid HTTPS origins pass validation."""
     valid_url = "https://app.codeatlas.dev, https://admin.codeatlas.dev"
-    with patch.dict(os.environ, {"ENVIRONMENT": "production", "FRONTEND_URL": valid_url}):
+    with patch.dict(
+        os.environ, {"ENVIRONMENT": "production", "FRONTEND_URL": valid_url}
+    ):
         origins = validate_cors_configuration()
         assert origins == ["https://app.codeatlas.dev", "https://admin.codeatlas.dev"]
         assert "*" not in origins
@@ -120,9 +138,11 @@ def test_development_cors_allows_localhost_safely():
 # 2. Production Documentation Endpoints Gating
 # ===========================================================================
 
+
 def test_production_mode_disables_interactive_docs():
     """Verify that when in production mode, FastAPI docs parameters are None."""
     from fastapi import FastAPI
+
     is_prod = True
     prod_app = FastAPI(
         title="CodeAtlas API",
@@ -138,6 +158,7 @@ def test_production_mode_disables_interactive_docs():
 # ===========================================================================
 # 3. Webhook HMAC-SHA256 Signature Verification & Replay Protection
 # ===========================================================================
+
 
 def test_github_webhook_signature_verification():
     """Verify GitHub HMAC-SHA256 signature verification over raw body bytes."""
@@ -170,7 +191,9 @@ def test_timestamped_webhook_replay_protection():
     # 1. Valid current timestamp passes
     to_sign = f"{int(now)}.".encode("utf-8") + payload
     valid_sig = compute_hmac_sha256(secret, to_sign)
-    is_valid, reason = verify_timestamped_signature(payload, valid_sig, str(int(now)), secret)
+    is_valid, reason = verify_timestamped_signature(
+        payload, valid_sig, str(int(now)), secret
+    )
     assert is_valid is True
     assert reason == "valid"
 
@@ -178,7 +201,9 @@ def test_timestamped_webhook_replay_protection():
     old_ts = now - 350
     old_sign = f"{int(old_ts)}.".encode("utf-8") + payload
     old_sig = compute_hmac_sha256(secret, old_sign)
-    is_valid, reason = verify_timestamped_signature(payload, old_sig, str(int(old_ts)), secret)
+    is_valid, reason = verify_timestamped_signature(
+        payload, old_sig, str(int(old_ts)), secret
+    )
     assert is_valid is False
     assert reason == "timestamp_expired"
 
@@ -186,7 +211,9 @@ def test_timestamped_webhook_replay_protection():
     future_ts = now + 120
     fut_sign = f"{int(future_ts)}.".encode("utf-8") + payload
     fut_sig = compute_hmac_sha256(secret, fut_sign)
-    is_valid, reason = verify_timestamped_signature(payload, fut_sig, str(int(future_ts)), secret)
+    is_valid, reason = verify_timestamped_signature(
+        payload, fut_sig, str(int(future_ts)), secret
+    )
     assert is_valid is False
     assert reason == "timestamp_in_future"
 
@@ -208,7 +235,11 @@ def test_github_webhook_endpoint_flow(client, db_session):
         assert "Missing X-Hub-Signature-256 header" in res_missing.text
 
         # Verify audit log recorded rejection
-        log_entry = db_session.query(AuditLog).filter(AuditLog.action == "webhook_rejected").first()
+        log_entry = (
+            db_session.query(AuditLog)
+            .filter(AuditLog.action == "webhook_rejected")
+            .first()
+        )
         assert log_entry is not None
         assert log_entry.details.get("reason") == "missing_signature"
 
@@ -242,6 +273,7 @@ def test_github_webhook_endpoint_flow(client, db_session):
 # ===========================================================================
 # 4. Central Logging Redaction & Secret Scrubbing
 # ===========================================================================
+
 
 def test_scrub_sensitive_data_keys_and_tokens():
     """Verify sensitive fields and credentials are scrubbed from logs."""
@@ -294,14 +326,18 @@ def test_json_formatter_produces_redacted_json():
 # 5. Global Unhandled Exception Handler (No Leaked Tracebacks)
 # ===========================================================================
 
+
 def test_unhandled_exception_returns_generic_500_with_request_id(client):
     """
     Unhandled exceptions in routes must return generic 500 JSON with request_id
     and never leak file paths, tracebacks, or raw exception strings to caller.
     """
+
     @app.get("/test-unhandled-crash")
     def crashing_endpoint():
-        raise RuntimeError("SELECT * FROM users WHERE secret_key = 'leaked_internal_key'")
+        raise RuntimeError(
+            "SELECT * FROM users WHERE secret_key = 'leaked_internal_key'"
+        )
 
     res = client.get("/test-unhandled-crash")
     assert res.status_code == 500
