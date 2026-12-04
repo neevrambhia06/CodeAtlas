@@ -59,7 +59,8 @@ htmlcov/
 
 # IDEs and Editors
 .idea/
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 *.swp
 *.swo
 
@@ -72,3 +73,40 @@ database/data/
 database/neo4j/
 *.log
 .vercel/
+
+# ── Added for the UI-redesign commit ──────────────────────────────────
+
+# Secrets: every env file except the committed templates
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+service-account*.json
+.claude/settings.local.json
+
+# Node / Next
+next-env.d.ts
+
+# ML / data (keep models and datasets out of git)
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.joblib
+*.ckpt
+data/raw/
+
+# OS / editor
+desktop.ini
+
+# Test / tooling output
+playwright-report/
+test-results/
+
+# Design exports: the Stitch zip and its screen renders stay local
+/stitch_codeatlas.zip
+design/stitch_codeatlas.zip
+design/stitch/**/screen.png
+# Headless-Chrome profiles that screenshot scripts can leave behind
+design/screenshots/**/.profile/
