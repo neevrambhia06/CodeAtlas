@@ -44,7 +44,10 @@ export default function Navbar() {
             .then((data) => {
               if (isMounted && data?.jobs) {
                 setProjectCount(
-                  data.jobs.filter((j: any) => j.status && j.status.toUpperCase() === 'COMPLETED').length
+                  data.jobs.filter(
+                    (j: any) =>
+                      j.status && j.status.toUpperCase() === 'COMPLETED'
+                  ).length
                 );
               }
             })
@@ -70,7 +73,8 @@ export default function Navbar() {
   }, [pathname]);
 
   // Dashboard layout handles its own persistent sidebar & topbar
-  if (pathname?.startsWith('/dashboard')) {
+  // /dev/* (component showcase) renders without the legacy navbar.
+  if (pathname?.startsWith('/dashboard') || pathname?.startsWith('/dev')) {
     return null;
   }
 
@@ -99,10 +103,16 @@ export default function Navbar() {
           <a href="#features" className="hover:text-textmain transition-colors">
             Features
           </a>
-          <a href="#architecture" className="hover:text-textmain transition-colors">
+          <a
+            href="#architecture"
+            className="hover:text-textmain transition-colors"
+          >
             Architecture
           </a>
-          <Link href="/docs/sitemap.xml" className="hover:text-textmain transition-colors">
+          <Link
+            href="/docs/sitemap.xml"
+            className="hover:text-textmain transition-colors"
+          >
             Sitemap
           </Link>
         </div>
@@ -119,7 +129,10 @@ export default function Navbar() {
               >
                 Sign In
               </Link>
-              <Link href="/register" className="btn-primary px-5 py-2 text-sm rounded-xl">
+              <Link
+                href="/register"
+                className="btn-primary px-5 py-2 text-sm rounded-xl"
+              >
                 Get Started
               </Link>
             </>

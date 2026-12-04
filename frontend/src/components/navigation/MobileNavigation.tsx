@@ -60,7 +60,11 @@ export function MobileNavigation() {
   ];
 
   if (role.toLowerCase() === 'admin') {
-    drawerItems.push({ name: 'Admin Console', href: '/admin', icon: ShieldCheck });
+    drawerItems.push({
+      name: 'Admin Console',
+      href: '/admin',
+      icon: ShieldCheck,
+    });
   }
 
   const isActive = (href: string) => {
@@ -81,7 +85,9 @@ export function MobileNavigation() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-4 border-b border-bordercolor mb-4">
-              <span className="font-heading font-bold text-base text-textmain">More Explorers & Settings</span>
+              <span className="font-heading font-bold text-base text-textmain">
+                More Explorers & Settings
+              </span>
               <button
                 onClick={() => setDrawerOpen(false)}
                 type="button"
@@ -105,7 +111,10 @@ export function MobileNavigation() {
                         : 'border-bordercolor bg-surface hover:bg-surfaceraised text-textmain'
                     }`}
                   >
-                    <item.icon size={18} className={active ? 'text-primary' : 'text-textmuted'} />
+                    <item.icon
+                      size={18}
+                      className={active ? 'text-primary' : 'text-textmuted'}
+                    />
                     <span className="text-xs">{item.name}</span>
                   </Link>
                 );
@@ -115,7 +124,9 @@ export function MobileNavigation() {
             <div className="pt-4 border-t border-bordercolor flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ThemeToggle />
-                <span className="text-xs text-textmuted font-medium">Toggle Theme</span>
+                <span className="text-xs text-textmuted font-medium">
+                  Toggle Theme
+                </span>
               </div>
               <button
                 onClick={handleLogout}
@@ -143,7 +154,7 @@ export function MobileNavigation() {
                 key={item.href}
                 href={item.href}
                 aria-label={item.name}
-                className="-mt-5 w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/30 border-2 border-surface active:scale-95 transition-transform"
+                className="-mt-5 w-12 h-12 rounded-2xl bg-cloud text-navy-800 flex items-center justify-center border-2 border-surface active:scale-95 transition-transform"
               >
                 <item.icon size={22} />
               </Link>
@@ -155,10 +166,15 @@ export function MobileNavigation() {
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 transition-colors ${
-                active ? 'text-primary font-bold' : 'text-textmuted hover:text-textmain'
+                active
+                  ? 'text-primary font-bold'
+                  : 'text-textmuted hover:text-textmain'
               }`}
             >
-              <item.icon size={18} className={active ? 'text-primary' : 'text-textmuted'} />
+              <item.icon
+                size={18}
+                className={active ? 'text-primary' : 'text-textmuted'}
+              />
               <span className="text-[10px] mt-1">{item.name}</span>
             </Link>
           );

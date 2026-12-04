@@ -39,7 +39,10 @@ interface EvidencePanelProps {
   isOpen?: boolean;
   onClose?: () => void;
   // Feedback callback
-  onFeedback?: (findingId: string, feedback: 'accurate' | 'false_positive') => void;
+  onFeedback?: (
+    findingId: string,
+    feedback: 'accurate' | 'false_positive'
+  ) => void;
 }
 
 export default function EvidencePanel({
@@ -49,7 +52,9 @@ export default function EvidencePanel({
   onFeedback,
 }: EvidencePanelProps) {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-  const [feedbackGiven, setFeedbackGiven] = useState<'accurate' | 'false_positive' | null>(null);
+  const [feedbackGiven, setFeedbackGiven] = useState<
+    'accurate' | 'false_positive' | null
+  >(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Reset feedback state when finding changes
@@ -75,12 +80,12 @@ export default function EvidencePanel({
     finding.confidence_score !== undefined
       ? finding.confidence_score
       : typeof finding.confidence === 'number'
-      ? finding.confidence
-      : finding.confidence === 'HIGH'
-      ? 0.95
-      : finding.confidence === 'MEDIUM'
-      ? 0.7
-      : 0.4;
+        ? finding.confidence
+        : finding.confidence === 'HIGH'
+          ? 0.95
+          : finding.confidence === 'MEDIUM'
+            ? 0.7
+            : 0.4;
 
   const isHigh = rawScore >= 0.8;
   const isMedium = rawScore >= 0.5 && rawScore < 0.8;
@@ -88,15 +93,26 @@ export default function EvidencePanel({
   const scoreBadge = isHigh
     ? 'bg-success/10 text-success border-success/30'
     : isMedium
-    ? 'bg-warning/10 text-warning border-warning/30'
-    : 'bg-error/10 text-error border-error/30';
+      ? 'bg-warning/10 text-warning border-warning/30'
+      : 'bg-error/10 text-error border-error/30';
 
-  const scoreLabel = isHigh ? 'High Confidence' : isMedium ? 'Medium Confidence' : 'Low Confidence';
+  const scoreLabel = isHigh
+    ? 'High Confidence'
+    : isMedium
+      ? 'Medium Confidence'
+      : 'Low Confidence';
   const confidencePercent = Math.round(rawScore * 100);
 
-  const title = finding.title || finding.name || finding.category || 'Architecture Node Finding';
+  const title =
+    finding.title ||
+    finding.name ||
+    finding.category ||
+    'Architecture Node Finding';
   const category = finding.category || 'Business Logic';
-  const reasoning = finding.reasoning_summary || finding.description || 'Verified via AST syntax analysis.';
+  const reasoning =
+    finding.reasoning_summary ||
+    finding.description ||
+    'Verified via AST syntax analysis.';
   const evidenceList = finding.evidence || [];
 
   const handleCopy = (text: string, index: number) => {
@@ -124,14 +140,18 @@ export default function EvidencePanel({
       <div className="p-6 border-b border-bordercolor flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-primarylight text-primary border border-primary/20">
+            <span className="text-code-sm font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-primarylight text-primary border border-primary/20">
               {category}
             </span>
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${scoreBadge}`}>
+            <span
+              className={`text-code-sm font-bold px-2 py-0.5 rounded-full border ${scoreBadge}`}
+            >
               {scoreLabel} ({confidencePercent}%)
             </span>
           </div>
-          <h2 className="text-xl font-bold font-heading text-textmain leading-tight">{title}</h2>
+          <h2 className="text-xl font-bold font-heading text-textmain leading-tight">
+            {title}
+          </h2>
         </div>
 
         {onClose && (
@@ -154,7 +174,9 @@ export default function EvidencePanel({
             <Sparkles size={16} />
             <span>Reasoning & Inferred Logic</span>
           </div>
-          <p className="text-sm text-textmain leading-relaxed">{sanitizeSnippet(reasoning)}</p>
+          <p className="text-sm text-textmain leading-relaxed">
+            {sanitizeSnippet(reasoning)}
+          </p>
         </section>
 
         {/* Evidence Citations */}
@@ -164,7 +186,9 @@ export default function EvidencePanel({
               <FileCode size={14} className="text-secondary" />
               <span>Verifiable AST Citations ({evidenceList.length})</span>
             </h3>
-            <span className="text-[11px] text-textdim font-mono">Never-Guess Rule Enforced</span>
+            <span className="text-code-sm text-textdim font-mono">
+              Never-Guess Rule Enforced
+            </span>
           </div>
 
           {evidenceList.length === 0 ? (
@@ -178,8 +202,8 @@ export default function EvidencePanel({
                   ev.line_start && ev.line_end
                     ? `Lines ${ev.line_start}–${ev.line_end}`
                     : ev.reference.match(/:(\d+)(-\d+)?$/)
-                    ? ev.reference.match(/:(\d+)(-\d+)?$/)![0]
-                    : 'Symbol definition';
+                      ? ev.reference.match(/:(\d+)(-\d+)?$/)![0]
+                      : 'Symbol definition';
 
                 return (
                   <div
@@ -190,12 +214,15 @@ export default function EvidencePanel({
                     <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-bordercolor">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
-                        <span className="font-mono text-xs font-semibold text-textmain truncate" title={ev.reference}>
+                        <span
+                          className="font-mono text-xs font-semibold text-textmain truncate"
+                          title={ev.reference}
+                        >
                           {ev.reference}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-surfaceraised text-textmuted">
+                        <span className="text-code-sm font-mono font-medium px-2 py-0.5 rounded bg-surfaceraised text-textmuted">
                           {lineInfo}
                         </span>
                         <button
@@ -204,16 +231,22 @@ export default function EvidencePanel({
                           title="Copy file path"
                           className="p-1 rounded text-textmuted hover:text-textmain hover:bg-surfaceraised transition-colors"
                         >
-                          {copiedIndex === idx ? <Check size={14} className="text-success" /> : <Copy size={14} />}
+                          {copiedIndex === idx ? (
+                            <Check size={14} className="text-success" />
+                          ) : (
+                            <Copy size={14} />
+                          )}
                         </button>
                       </div>
                     </div>
 
                     {/* Syntax-Highlighted Code Viewer / Description */}
                     {ev.snippet_or_description && (
-                      <div className="mt-2 font-mono text-xs bg-slate-900 text-slate-100 dark:bg-black/50 p-3.5 rounded-xl overflow-x-auto border border-slate-800">
-                        <pre className="text-[11px] leading-relaxed">
-                          <code>{sanitizeSnippet(ev.snippet_or_description)}</code>
+                      <div className="mt-2 font-mono text-xs bg-navy-900 text-cloud p-3.5 rounded-input overflow-x-auto border border-navy-500">
+                        <pre className="text-code-sm leading-relaxed">
+                          <code>
+                            {sanitizeSnippet(ev.snippet_or_description)}
+                          </code>
                         </pre>
                       </div>
                     )}
@@ -234,7 +267,9 @@ export default function EvidencePanel({
         )}
 
         <div className="flex items-center justify-between gap-3">
-          <div className="text-xs text-textmuted font-medium">Verify Engine Reasoning:</div>
+          <div className="text-xs text-textmuted font-medium">
+            Verify Engine Reasoning:
+          </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => handleFeedback('accurate')}
@@ -242,7 +277,7 @@ export default function EvidencePanel({
               disabled={feedbackGiven !== null}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all border ${
                 feedbackGiven === 'accurate'
-                  ? 'bg-success text-white border-success shadow-sm'
+                  ? 'bg-good text-navy-800 border-good shadow-sm'
                   : 'bg-surface text-textmain border-bordercolor hover:border-success hover:text-success'
               }`}
             >
@@ -256,7 +291,7 @@ export default function EvidencePanel({
               disabled={feedbackGiven !== null}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all border ${
                 feedbackGiven === 'false_positive'
-                  ? 'bg-error text-white border-error shadow-sm'
+                  ? 'bg-critical text-navy-800 border-critical shadow-sm'
                   : 'bg-surface text-textmain border-bordercolor hover:border-error hover:text-error'
               }`}
             >
@@ -275,7 +310,7 @@ export default function EvidencePanel({
 
     return (
       <div
-        className="fixed inset-0 z-50 overflow-hidden bg-black/40 backdrop-blur-xs animate-fade-in flex justify-end"
+        className="fixed inset-0 z-50 overflow-hidden bg-navy-900/70 backdrop-blur-xs animate-fade-in flex justify-end"
         onClick={onClose}
         role="dialog"
         aria-modal="true"

@@ -1,17 +1,25 @@
-import React from 'react';
-import Link from 'next/link';
-import { LucideIcon, ArrowRight, FolderPlus } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { FolderPlus, type LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { Button } from './Button';
 
 interface EmptyStateProps {
   icon?: LucideIcon;
   title: string;
-  description: string;
+  description: ReactNode;
+  /** Simple call to action. For anything richer, pass `action`. */
   actionHref?: string;
   actionLabel?: string;
   onAction?: () => void;
+  action?: ReactNode;
+  /** Heading level for the title. Defaults to h3. */
+  level?: 2 | 3 | 4;
+  /** Draw its own dashed panel (default), or sit inside an existing card. */
+  framed?: boolean;
   className?: string;
 }
 
+/** Nothing here yet: says why and what to do next. */
 export function EmptyState({
   icon: Icon = FolderPlus,
   title,
@@ -19,30 +27,40 @@ export function EmptyState({
   actionHref,
   actionLabel,
   onAction,
-  className = '',
+  action,
+  level = 3,
+  framed = true,
+  className,
 }: EmptyStateProps) {
+  const Heading = `h${level}` as const;
   return (
     <div
-      className={`bg-surface border border-dashed border-bordercolor rounded-2xl p-10 md:p-14 text-center flex flex-col items-center justify-center max-w-xl mx-auto shadow-sm ${className}`}
-    >
-      <div className="w-16 h-16 rounded-2xl bg-primarylight text-primary flex items-center justify-center mb-5 border border-primary/20 shadow-sm">
-        <Icon size={28} />
-      </div>
-      <h3 className="text-xl font-bold font-heading text-textmain mb-2">{title}</h3>
-      <p className="text-sm text-textmuted max-w-md mb-6 leading-relaxed">{description}</p>
-      
-      {actionHref && actionLabel && (
-        <Link href={actionHref} className="btn-primary px-6 py-2.5 text-sm rounded-xl">
-          <span>{actionLabel}</span>
-          <ArrowRight size={16} />
-        </Link>
+      className={cn(
+        'mx-auto flex max-w-xl flex-col items-center px-6 py-12 text-center md:py-16',
+        framed &&
+          'rounded-card border border-dashed border-navy-500 bg-navy-700',
+        className
       )}
+    >
+      <span className="mb-5 flex size-16 items-center justify-center rounded-full border border-navy-500 bg-navy-900">
+        <Icon size={26} aria-hidden className="text-lime" />
+      </span>
+      <Heading className="font-display text-headline-md font-bold text-cloud">
+        {title}
+      </Heading>
+      <p className="mt-2 max-w-md font-mono text-body-md text-cloud-muted">
+        {description}
+      </p>
 
-      {!actionHref && onAction && actionLabel && (
-        <button onClick={onAction} className="btn-primary px-6 py-2.5 text-sm rounded-xl">
-          <span>{actionLabel}</span>
-          <ArrowRight size={16} />
-        </button>
+      {(action || (actionLabel && (actionHref || onAction))) && (
+        <div className="mt-7">
+          {action ??
+            (actionHref ? (
+              <Button href={actionHref}>{actionLabel}</Button>
+            ) : (
+              <Button onClick={onAction}>{actionLabel}</Button>
+            ))}
+        </div>
       )}
     </div>
   );

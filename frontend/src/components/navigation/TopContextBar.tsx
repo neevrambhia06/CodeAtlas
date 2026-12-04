@@ -2,13 +2,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import {
-  ChevronRight,
-  User,
-  Shield,
-  LogOut,
-  CheckCircle2,
-} from 'lucide-react';
+import { ChevronRight, User, Shield, LogOut, CheckCircle2 } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import { logoutUser } from '@/lib/api';
 
@@ -57,7 +51,10 @@ export function TopContextBar() {
   return (
     <header className="h-16 bg-surface/90 backdrop-blur-md border-b border-bordercolor px-4 lg:px-8 flex items-center justify-between sticky top-0 z-20">
       {/* Left: Breadcrumbs */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 overflow-x-auto no-scrollbar text-xs">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-2 overflow-x-auto no-scrollbar text-xs"
+      >
         {breadcrumbs.map((crumb, idx) => (
           <div key={crumb.href} className="flex items-center gap-1.5 shrink-0">
             {idx > 0 && <ChevronRight size={14} className="text-textdim" />}
@@ -93,7 +90,7 @@ export function TopContextBar() {
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             type="button"
-            className="w-9 h-9 rounded-xl bg-primary text-white font-bold text-sm flex items-center justify-center shadow-sm hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            className="w-9 h-9 rounded-xl bg-cloud text-navy-800 font-bold text-sm flex items-center justify-center shadow-sm hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             aria-label="User Menu"
           >
             {userInitial}
@@ -105,7 +102,9 @@ export function TopContextBar() {
               onClick={() => setMenuOpen(false)}
             >
               <div className="px-4 py-2 border-b border-bordercolor">
-                <div className="text-sm font-bold text-textmain truncate">{name}</div>
+                <div className="text-sm font-bold text-textmain truncate">
+                  {name}
+                </div>
                 <div className="text-xs text-textmuted capitalize">{role}</div>
               </div>
               <div className="py-1">

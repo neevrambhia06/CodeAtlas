@@ -29,11 +29,16 @@ interface DashboardSidebarProps {
   onToggleCollapse: () => void;
 }
 
-export function DashboardSidebar({ collapsed, onToggleCollapse }: DashboardSidebarProps) {
+export function DashboardSidebar({
+  collapsed,
+  onToggleCollapse,
+}: DashboardSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [role, setRole] = useState<string>('Developer');
-  const [activeProjectName, setActiveProjectName] = useState<string>('CodeAtlas Workspace');
+  const [activeProjectName, setActiveProjectName] = useState<string>(
+    'CodeAtlas Workspace'
+  );
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -72,7 +77,11 @@ export function DashboardSidebar({ collapsed, onToggleCollapse }: DashboardSideb
   ];
 
   if (role.toLowerCase() === 'admin') {
-    systemNav.push({ name: 'Admin Console', href: '/admin', icon: ShieldCheck });
+    systemNav.push({
+      name: 'Admin Console',
+      href: '/admin',
+      icon: ShieldCheck,
+    });
   }
 
   const handleLogout = async () => {
@@ -94,7 +103,10 @@ export function DashboardSidebar({ collapsed, onToggleCollapse }: DashboardSideb
     >
       {/* Brand Header */}
       <div className="h-16 flex items-center justify-between px-4 border-b border-bordercolor">
-        <Link href="/dashboard" className="flex items-center gap-2 overflow-hidden">
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-2 overflow-hidden"
+        >
           {collapsed ? <LogoIcon size={30} /> : <Logo size={24} />}
         </Link>
         <button
@@ -115,8 +127,13 @@ export function DashboardSidebar({ collapsed, onToggleCollapse }: DashboardSideb
               <FolderGit2 size={16} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-textdim">Active Repository</div>
-              <div className="text-xs font-semibold text-textmain truncate" title={activeProjectName}>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-textdim">
+                Active Repository
+              </div>
+              <div
+                className="text-xs font-semibold text-textmain truncate"
+                title={activeProjectName}
+              >
                 {activeProjectName}
               </div>
             </div>
@@ -143,7 +160,7 @@ export function DashboardSidebar({ collapsed, onToggleCollapse }: DashboardSideb
                   title={collapsed ? item.name : undefined}
                   className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
                     active
-                      ? 'bg-primary text-white font-semibold shadow-sm'
+                      ? 'bg-cloud text-navy-800 font-semibold shadow-sm'
                       : 'text-textmuted hover:text-textmain hover:bg-surfaceraised'
                   } ${collapsed ? 'justify-center px-0' : ''}`}
                 >
@@ -172,7 +189,7 @@ export function DashboardSidebar({ collapsed, onToggleCollapse }: DashboardSideb
                   title={collapsed ? item.name : undefined}
                   className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
                     active
-                      ? 'bg-primary text-white font-semibold shadow-sm'
+                      ? 'bg-cloud text-navy-800 font-semibold shadow-sm'
                       : 'text-textmuted hover:text-textmain hover:bg-surfaceraised'
                   } ${collapsed ? 'justify-center px-0' : ''}`}
                 >
@@ -201,7 +218,7 @@ export function DashboardSidebar({ collapsed, onToggleCollapse }: DashboardSideb
                   title={collapsed ? item.name : undefined}
                   className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
                     active
-                      ? 'bg-primary text-white font-semibold shadow-sm'
+                      ? 'bg-cloud text-navy-800 font-semibold shadow-sm'
                       : 'text-textmuted hover:text-textmain hover:bg-surfaceraised'
                   } ${collapsed ? 'justify-center px-0' : ''}`}
                 >
@@ -216,7 +233,9 @@ export function DashboardSidebar({ collapsed, onToggleCollapse }: DashboardSideb
 
       {/* Bottom Footer Widget */}
       <div className="p-3 border-t border-bordercolor space-y-2">
-        <div className={`flex items-center gap-2 ${collapsed ? 'justify-center' : 'justify-between'}`}>
+        <div
+          className={`flex items-center gap-2 ${collapsed ? 'justify-center' : 'justify-between'}`}
+        >
           <ThemeToggle />
           {!collapsed && (
             <button

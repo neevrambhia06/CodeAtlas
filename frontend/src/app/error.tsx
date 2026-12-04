@@ -1,7 +1,8 @@
-"use client";
+'use client';
 
-import * as Sentry from "@sentry/nextjs";
-import { useEffect } from "react";
+import * as Sentry from '@sentry/nextjs';
+import { useEffect } from 'react';
+import { ErrorBanner } from '@/components/ui/ErrorBanner';
 
 export default function ErrorPage({
   error,
@@ -12,24 +13,21 @@ export default function ErrorPage({
 }) {
   useEffect(() => {
     Sentry.captureException(error, {
-      tags: {
-        error_category: "frontend_error",
-      },
+      tags: { error_category: 'frontend_error' },
     });
   }, [error]);
 
   return (
-    <div className="flex h-[50vh] flex-col items-center justify-center gap-4">
-      <div className="text-center space-y-2">
-        <h2 className="text-2xl font-bold tracking-tight text-white">Something went wrong!</h2>
-        <p className="text-gray-400">An unexpected error occurred while loading this page.</p>
-      </div>
-      <button
-        onClick={() => reset()}
-        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors"
-      >
-        Try again
-      </button>
-    </div>
+    <main
+      id="main"
+      className="container-page flex min-h-[50vh] flex-col justify-center py-16"
+    >
+      <h1 className="sr-only">Something went wrong</h1>
+      <ErrorBanner
+        title="This page hit an error"
+        message="It’s been reported. Try again, or reload the page if it keeps happening."
+        onRetry={reset}
+      />
+    </main>
   );
 }

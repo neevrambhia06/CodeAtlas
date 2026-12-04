@@ -1,59 +1,39 @@
 'use client';
-import React from 'react';
+
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { buttonClasses } from '@/components/ui/Button';
+import { cn } from '@/lib/cn';
 
-interface BackButtonProps {
+type BackButtonProps = {
   label?: string;
   href?: string;
   className?: string;
-}
+};
 
-export function BackButton({ label = 'Back', href, className = '' }: BackButtonProps) {
+/** Goes to `href`, or back in history. Styled as a ghost <Button>. */
+export function BackButton({
+  label = 'Back',
+  href,
+  className,
+}: BackButtonProps) {
   const router = useRouter();
-
-  const handleClick = () => {
-    if (href) {
-      router.push(href);
-    } else {
-      router.back();
-    }
-  };
-
   return (
     <button
       type="button"
-      onClick={handleClick}
-      className={`back-btn ${className}`}
+      onClick={() => (href ? router.push(href) : router.back())}
+      className={cn(
+        buttonClasses({ variant: 'ghost' }),
+        'group -ml-3 gap-2',
+        className
+      )}
     >
-      <ArrowLeft size={16} className="back-btn-icon" />
-      <span>{label}</span>
-
-      <style jsx>{`
-        .back-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 8px 16px;
-          border-radius: 12px;
-          background: transparent;
-          border: 1px solid transparent;
-          color: #567c8d;
-          font-size: 13px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          margin-bottom: 4px;
-        }
-        .back-btn:hover {
-          background: #f5efeb;
-          border-color: #c8d9e6;
-          color: #2f4156;
-        }
-        .back-btn:hover :global(.back-btn-icon) {
-          transform: translateX(-3px);
-        }
-      `}</style>
+      <ArrowLeft
+        size={16}
+        aria-hidden
+        className="transition-transform duration-150 ease-out group-hover:-translate-x-0.5"
+      />
+      {label}
     </button>
   );
 }

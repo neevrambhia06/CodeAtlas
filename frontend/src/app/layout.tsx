@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { Space_Grotesk, Manrope, DM_Sans } from 'next/font/google';
+import { Space_Grotesk, VT323, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
-import Navbar from '@/components/Navbar';
 import ClickSparkProvider from '@/components/ClickSparkProvider';
+import { RouteFocus } from '@/components/layouts/RouteFocus';
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -10,21 +10,31 @@ const spaceGrotesk = Space_Grotesk({
   display: 'swap',
 });
 
-const manrope = Manrope({
+// Fallback for "LCD Font" (labels, buttons, numbers) until the licensed file lands.
+const vt323 = VT323({
   subsets: ['latin'],
-  variable: '--font-manrope',
+  weight: '400',
+  variable: '--font-vt323',
   display: 'swap',
 });
 
-const dmSans = DM_Sans({
+// Body and code.
+const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  variable: '--font-dm-sans',
+  variable: '--font-jetbrains-mono',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'CodeAtlas | AI Software Reasoning Engine',
-  description: 'Uncover the business logic in your code. Architecture mapping, capability discovery, user journeys, and logic gap detection.',
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+  ),
+  title: {
+    default: 'CodeAtlas | AI Software Reasoning Engine',
+    template: '%s | CodeAtlas',
+  },
+  description:
+    'Uncover the business logic in your code. Architecture mapping, capability discovery, user journeys, and logic gap detection.',
 };
 
 export default function RootLayout({
@@ -33,30 +43,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              try {
-                if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                  document.documentElement.classList.add('dark');
-                } else {
-                  document.documentElement.classList.remove('dark');
-                }
-              } catch (_) {}
-            `,
-          }}
-        />
-      </head>
+    <html
+      lang="en"
+      // Dark-only (docs/ui-redesign-plan.md). `dark` keeps not-yet-restyled
+      // pages on their dark palette, which globals.css maps onto the navy tokens.
+      className={`dark ${spaceGrotesk.variable} ${vt323.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <body
-        className={`${spaceGrotesk.variable} ${manrope.variable} ${dmSans.variable} font-body bg-bgbase text-textmain antialiased min-h-screen selection:bg-primary/20 selection:text-primary transition-colors duration-200`}
+        className={`font-body bg-navy-800 text-cloud antialiased min-h-screen selection:bg-lime selection:text-on-lime`}
         suppressHydrationWarning
       >
-        <ClickSparkProvider>
-          <Navbar />
-          {children}
-        </ClickSparkProvider>
+        <RouteFocus />
+        <ClickSparkProvider>{children}</ClickSparkProvider>
       </body>
     </html>
   );

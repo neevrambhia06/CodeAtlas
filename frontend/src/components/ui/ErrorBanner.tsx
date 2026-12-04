@@ -1,39 +1,54 @@
-import React from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { CircleAlert, RefreshCw } from 'lucide-react';
+import { cn, focusRing } from '@/lib/cn';
 
 interface ErrorBannerProps {
-  title?: string;
+  /** Short summary. Pass null for a single-line message (form errors). */
+  title?: string | null;
   message: string;
   onRetry?: () => void;
   className?: string;
 }
 
+/** A failed action or load: what went wrong, and a retry when there is one. Announced as an alert. */
 export function ErrorBanner({
   title = 'Something went wrong',
   message,
   onRetry,
-  className = '',
+  className,
 }: ErrorBannerProps) {
   return (
     <div
       role="alert"
-      className={`bg-error/10 border border-error/20 text-error rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in ${className}`}
+      className={cn(
+        'flex flex-col justify-between gap-4 rounded-input border border-critical/40 bg-critical-tint px-4 py-3 sm:flex-row sm:items-center',
+        className
+      )}
     >
-      <div className="flex items-start gap-3">
-        <AlertCircle size={20} className="shrink-0 mt-0.5" />
-        <div>
-          <h4 className="font-bold text-sm font-heading">{title}</h4>
-          <p className="text-xs text-error/90 mt-0.5 leading-relaxed">{message}</p>
+      <div className="flex items-start gap-2.5">
+        <CircleAlert
+          size={16}
+          aria-hidden
+          className="mt-0.75 shrink-0 text-critical"
+        />
+        <div className="font-mono text-body-sm">
+          {title && <p className="text-cloud">{title}</p>}
+          <p className={title ? 'mt-0.5 text-critical' : 'text-critical'}>
+            {message}
+          </p>
         </div>
       </div>
       {onRetry && (
         <button
           onClick={onRetry}
           type="button"
-          className="btn-secondary text-xs px-4 py-2 self-start sm:self-auto border-error/30 text-error hover:bg-error/15 shrink-0"
+          className={cn(
+            'inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-full border border-critical/50 px-4 lg:h-8 lg:px-3.5 font-lcd text-label-sm text-critical',
+            'transition-colors duration-100 ease-out ui-hover:bg-critical/10 sm:self-auto',
+            focusRing
+          )}
         >
-          <RefreshCw size={14} />
-          <span>Retry</span>
+          <RefreshCw size={14} aria-hidden />
+          Retry
         </button>
       )}
     </div>
