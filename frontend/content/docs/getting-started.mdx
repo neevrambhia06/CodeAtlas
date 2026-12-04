@@ -1,0 +1,39 @@
+export const meta = {
+  title: 'Getting started',
+  description: 'Sign in, start your first scan and open the report, in about five minutes.',
+};
+
+CodeAtlas reads a repository and writes a report: what the app does, where it's open to attack, and which flows stop short. Every finding points at the file and line it came from.
+
+## Sign in
+
+Sign in with GitHub, Google, or an email and password. Signing in with GitHub only asks for your email address. It doesn't give CodeAtlas access to your repositories.
+
+New accounts start in their own workspace, as a **Developer**. See [Organizations & roles](/docs/organizations-and-roles) for what that means.
+
+## Start a scan
+
+Open **New scan** from your projects page and give CodeAtlas some code. There are two ways in:
+
+1. **Paste a link** to a public repository on GitHub, GitLab or Bitbucket. CodeAtlas clones the latest commit of the default branch.
+2. **Upload a ZIP** of the repository. Use this for private code.
+
+```text
+https://github.com/your-org/your-repo
+```
+
+Picking a repository straight from your GitHub account <ComingSoon /> isn't switched on yet. See [Connecting GitHub](/docs/connecting-github).
+
+## Watch it run
+
+The progress page shows each stage as it happens: fetching the code, reading every file, detecting capabilities, hunting security flaws, checking missing logic, and saving the report. Most repositories take a few minutes.
+
+You can leave the page. The scan keeps going, and it'll be in your projects list when it's done.
+
+## Open the report
+
+The report opens on its **Overview**: the worst findings first, then a fix plan you can work through. Tabs along the top split the rest into capabilities, security flaws, missing logic and hygiene.
+
+Start with [Reading a report](/docs/reading-a-report).
+
+> Your source code is deleted from the scan server as soon as it has been read. The report keeps its findings and short evidence snippets, so you can see why each one was flagged.

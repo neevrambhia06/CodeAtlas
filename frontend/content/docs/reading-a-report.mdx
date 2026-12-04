@@ -1,0 +1,51 @@
+export const meta = {
+  title: 'Reading a report',
+  description: 'What each part of a CodeAtlas report shows, and the order to work through it.',
+};
+
+A report is one scan of one commit. It has an overview, four tabs, and a rail of scan details on the side.
+
+## Overview
+
+The overview is where to start. Each area shows its count and its most important findings, with **See all** to open its tab:
+
+- **Capabilities**: what the app does.
+- **Top security flaws**: the worst first, sorted by severity.
+- **Missing logic** and **Hygiene**.
+- **A fix plan**: the flaws in the order to fix them, with a branch name for each, so you can work through them one at a time. Copy it as a checklist to paste into an issue.
+
+Health scores <ComingSoon /> will sit at the top of the overview once the scoring engine ships. Until then, the rings stay empty and the report shows counts.
+
+## The tabs
+
+### Capabilities
+
+What the app does: the features CodeAtlas found from your routes, background workers and third-party hooks. Each has a confidence level and a status: **implemented**, **partial** or **inferred**. Inferred means CodeAtlas saw signs of it but not the whole thing.
+
+### Security flaws
+
+Findings in the security, authentication, authorization and validation categories: the ways someone could misuse the app. Each has a [severity](/docs/severity-levels) and [evidence](/docs/finding-evidence).
+
+### Missing logic
+
+Flows that start and don't finish: an error caught and dropped, a cancellation that never refunds. These are worded as **no evidence of**, because CodeAtlas can only report what it didn't find, and each lists where it looked.
+
+### Hygiene
+
+Notes about architecture, performance and maintainability. They're worth knowing, but they don't block a release.
+
+## Scan details
+
+The rail beside the report shows:
+
+- **Where the flaws live**: the files findings point at, as a tree. Choose a file to filter the findings to it.
+- **Architecture**: capabilities around the repository, with flawed ones marked. **Open graph** shows the full, interactive graph.
+- **Scan activity**: the project's recent scans and how many findings each had.
+
+## Find a file
+
+Press <Kbd>Ctrl</Kbd> <Kbd>K</Kbd> (or <Kbd>⌘</Kbd> <Kbd>K</Kbd> on a Mac) on a report to jump to any file and see its findings.
+
+## Export and share
+
+**Export report** downloads the report as Markdown, an HTML page, a CSV of the findings, or raw JSON. To save a PDF, print the report page. **Share** copies the report's link; only people in your organization can open it.

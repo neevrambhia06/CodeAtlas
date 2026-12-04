@@ -1,0 +1,109 @@
+export const meta = {
+  title: 'Privacy policy',
+  description: 'What CodeAtlas collects when you sign in and scan code, why, who else sees it, and how long it’s kept.',
+  updated: '2026-12-03',
+};
+
+## Who we are
+
+CodeAtlas ("we", "us") runs the CodeAtlas website and app. This policy covers the information we handle when you visit the site, create an account and scan code. [Legal entity name and address to be added.]
+
+## What we collect
+
+### Your account
+
+- Your **email address** and, if you give it, your **name**.
+- Your **password**, stored only as a one-way hash. We can't read it.
+- How you sign in (email, GitHub or Google), and when you accepted these terms.
+- If you turn on two-factor authentication, its secret, stored encrypted, and your recovery codes, stored as hashes.
+
+### When you sign in with GitHub or Google
+
+- **GitHub:** we ask only for your email address (the `user:email` permission). We don't get access to your repositories.
+- **Google:** we ask for your name and email address (the `openid`, `email` and `profile` permissions).
+
+### When you scan code
+
+- **Your repository's contents**, for as long as the scan takes. A repository you link to is cloned; a ZIP you upload is unpacked. Either way, the copy is deleted from the scan server as soon as it has been read.
+- What we keep afterwards is the **report**: the repository's name and link, file paths, the findings, and evidence snippets of up to 200 characters each, plus when the scan ran and how it ended.
+
+### Security and abuse prevention
+
+- A **security log** of sign-ins and account changes, with the IP address and time of each.
+- Your **IP address**, briefly, to limit how often requests can be made (rate limiting).
+
+### Errors
+
+- When something breaks, an **error report** goes to our error-monitoring service: what failed, the page or request, your browser and device type, and timing. A sample of ordinary requests is also timed, to find slow pages.
+
+### Messages you send us
+
+- If you use the contact form: your name, email address, the topic and your message, and a scrambled (hashed) form of your IP address so we can spot abuse without keeping the address itself.
+
+We don't use advertising or analytics trackers.
+
+## Cookies
+
+We set these cookies, all needed to sign you in and keep your account safe. None are used for advertising or tracking.
+
+| Cookie | What it does | How long |
+| --- | --- | --- |
+| `access_token` | Proves you're signed in. Not readable by page scripts. | 15 minutes |
+| `refresh_token` | Signs you back in when the access token runs out. Not readable by page scripts. | 7 days |
+| `csrf_token` | Stops other sites from making requests as you. | 7 days |
+| `oauth_state_github`, `oauth_state_google` | Checks that a GitHub or Google sign-in was started by you. | 5 minutes |
+
+## How we use it
+
+- To create your account, sign you in and keep it secure.
+- To run the scans you ask for and show you the reports.
+- To find and fix problems with the service.
+- To answer messages you send us.
+
+We don't sell your information, and we don't use your code to train AI models.
+
+## Who else sees it
+
+We use a few services to run CodeAtlas. Each gets only what it needs:
+
+- **An AI model provider** (OpenRouter or Google Gemini, depending on how the server is set up). During a scan it receives a structured outline of your code: file paths, the names of functions, routes and modules, and how they connect. This can include short excerpts. [Confirm each provider's data-retention and training terms.]
+- **Our error-monitoring service** (Sentry), for the error reports described above.
+- **GitHub and Google**, if you sign in with them.
+- **Our hosting provider**, which stores the database. [Provider and region to be added.]
+
+We'll share information if the law requires it, and only as far as it requires.
+
+## How long we keep it
+
+| Information | Kept until |
+| --- | --- |
+| Your code | Deleted as soon as the scan has read it |
+| Reports | You delete the project or your account |
+| Your account | You delete your account |
+| Security log | Kept after your account is deleted, as a record of what happened to it |
+| Contact messages | We've dealt with your message and any follow-up |
+
+## Your choices
+
+- **Delete your account** in **Settings → Delete account**. This deletes your profile, your projects and their reports straight away.
+- **Delete a project** from your projects list (Organization Owners and Admins).
+- **Export a report** as Markdown, HTML, CSV or JSON from the report page.
+- **Ask us** what we hold about you, or to correct it, through the [contact page](/contact).
+
+[Add the rights that apply in the countries you serve, and how to complain to a regulator.]
+
+## How we protect it
+
+Passwords are hashed and two-factor secrets are encrypted. Sign-in cookies can't be read by page scripts. Requests are rate-limited, and links to scan are checked so they can't reach private networks. Source code is deleted after each scan. No system is perfectly secure; if we learn of a breach that affects you, we'll tell you.
+
+## Children
+
+CodeAtlas is a tool for software developers and isn't meant for children.
+
+## Changes to this policy
+
+If we change this policy, we'll update the date at the top. If a change affects how we use information you've already given us, we'll tell you before it takes effect.
+
+## Contact
+
+Questions about this policy? Use the [contact page](/contact).

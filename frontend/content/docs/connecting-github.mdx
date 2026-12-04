@@ -1,0 +1,45 @@
+export const meta = {
+  title: 'Connecting GitHub',
+  description: 'What signing in with GitHub gives CodeAtlas access to, and how to scan public and private repositories.',
+};
+
+## What signing in with GitHub does
+
+Signing in with GitHub uses OAuth and asks for one permission: your email address (`user:email`). CodeAtlas uses it to create your account and sign you in.
+
+It **doesn't** ask to read your repositories. Nothing is cloned until you start a scan, and you choose what to scan each time.
+
+## Scan a public repository
+
+Paste the repository's HTTPS link on the **New scan** page:
+
+```text
+https://github.com/vercel/next.js
+```
+
+CodeAtlas makes a shallow clone (the latest commit only) with Git hooks turned off, reads it, and then deletes it. Links to GitHub, GitLab and Bitbucket work. Other hosts, and links that point at private network addresses, are refused.
+
+## Scan a private repository
+
+Upload the repository as a ZIP file instead. It's scanned the same way and deleted after reading.
+
+To make a ZIP of the commit you're on, without your `.git` folder or ignored files:
+
+```bash
+git archive --format=zip --output=my-repo.zip HEAD
+```
+
+Uploads have limits, set by whoever runs your CodeAtlas server. The defaults are:
+
+| Limit | Default |
+| --- | --- |
+| ZIP size | 50 MB |
+| Size once unzipped | 250 MB |
+| Number of files | 10,000 |
+
+If you hit a limit, leave out build output, vendored dependencies and large assets. They don't change the findings.
+
+## Coming soon
+
+- **Pick repositories from GitHub** <ComingSoon />: choose from your repositories and organizations instead of pasting links. This needs a GitHub permission CodeAtlas doesn't ask for today, and you'll be asked before it's added.
+- **Scan on push** <ComingSoon />: re-scan automatically when you push to a branch.

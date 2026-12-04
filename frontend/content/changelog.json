@@ -1,0 +1,117 @@
+{
+  "commits": [
+    {
+      "hash": "8c175f9946412591fd4c175231102ebe4a614942",
+      "date": "2026-12-02T15:09:59+05:30",
+      "type": "fix",
+      "scope": "auth",
+      "label": "Fixed",
+      "message": "ignore client-sent role and organization_id on register"
+    },
+    {
+      "hash": "bc1745415eaba653290b40634c84a456617e2af8",
+      "date": "2026-11-28T21:00:10+05:30",
+      "type": "chore",
+      "scope": "env",
+      "label": "Changed",
+      "message": "track .env.example templates and list every variable read"
+    },
+    {
+      "hash": "5da9617985bff1ca71704e112b4b1493533ebee1",
+      "date": "2026-11-28T20:57:49+05:30",
+      "type": "chore",
+      "scope": "cleanup",
+      "label": "Changed",
+      "message": "remove unused openship.json"
+    },
+    {
+      "hash": "f35b5bbba7b5549deef9ac86b83482abdecc8b8e",
+      "date": "2026-11-28T20:57:48+05:30",
+      "type": "docs",
+      "scope": null,
+      "label": "Changed",
+      "message": "move the original database design to docs/database/"
+    },
+    {
+      "hash": "97f04e46101bb24535970b99b3e70c808f08aed2",
+      "date": "2026-11-28T20:53:17+05:30",
+      "type": "ci",
+      "scope": null,
+      "label": "Changed",
+      "message": "add placeholder env vars so the backend import check can pass"
+    },
+    {
+      "hash": "901268197a7ec4fb2424a6feeacda8fb43ecb14c",
+      "date": "2026-11-28T20:49:19+05:30",
+      "type": "chore",
+      "scope": "cleanup",
+      "label": "Changed",
+      "message": "remove Firestore migration script and its guard test"
+    },
+    {
+      "hash": "139794fef254f1ea370141fc38b9705e9b8cd604",
+      "date": "2026-11-28T20:45:59+05:30",
+      "type": "chore",
+      "scope": "cleanup",
+      "label": "Changed",
+      "message": "fix backend requirements to match actual imports"
+    },
+    {
+      "hash": "da08b79a035d1e850272dc0741c1680bd4ef7b0c",
+      "date": "2026-11-28T20:45:59+05:30",
+      "type": "chore",
+      "scope": "cleanup",
+      "label": "Changed",
+      "message": "remove unused frontend dependencies"
+    },
+    {
+      "hash": "3711ea48ceda9bae9e968e6688c0b3d681ded5da",
+      "date": "2026-11-28T20:41:46+05:30",
+      "type": "chore",
+      "scope": "cleanup",
+      "label": "Changed",
+      "message": "remove unused frontend files and components"
+    },
+    {
+      "hash": "b6d44d9c4a25137d2634f23434341594d653fca1",
+      "date": "2026-11-28T20:41:45+05:30",
+      "type": "chore",
+      "scope": "cleanup",
+      "label": "Changed",
+      "message": "remove stray one-off backend and test scripts"
+    },
+    {
+      "hash": "ecf712c4197c4ae1618c029870f10bc4eeeb81aa",
+      "date": "2026-11-28T20:41:32+05:30",
+      "type": "chore",
+      "scope": "cleanup",
+      "label": "Changed",
+      "message": "remove SQLite remnants"
+    },
+    {
+      "hash": "a6e7e61a3396c0976c18be51a85cadfe051eadb1",
+      "date": "2026-11-28T20:41:32+05:30",
+      "type": "chore",
+      "scope": "cleanup",
+      "label": "Changed",
+      "message": "remove dead Firebase/Firestore leftovers"
+    },
+    {
+      "hash": "9de77701217c93d40a9c1392e2dcefc0b6273ee6",
+      "date": "2026-11-28T20:41:22+05:30",
+      "type": "chore",
+      "scope": "cleanup",
+      "label": "Changed",
+      "message": "remove empty placeholder files"
+    },
+    {
+      "hash": "c91ace7f5c2bed76051b56262c86f6c184dbe02b",
+      "date": "2026-11-28T20:40:58+05:30",
+      "type": "chore",
+      "scope": null,
+      "label": "Changed",
+      "message": "baseline snapshot before repository cleanup"
+    }
+  ],
+  "tags": {}
+}

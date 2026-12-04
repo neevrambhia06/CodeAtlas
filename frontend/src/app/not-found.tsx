@@ -1,104 +1,110 @@
-import Link from 'next/link';
-import { ArrowLeft, Home, Compass, GitGraph, AlertTriangle, ShieldCheck } from 'lucide-react';
+import type { Metadata } from 'next';
+import { MarketingLayout } from '@/components/layouts/MarketingLayout';
+import { Button } from '@/components/ui/Button';
+import {
+  LandingSection,
+  Waypoint,
+} from './(marketing)/_components/LandingSection';
+import { Contours } from '@/components/ui/Contours';
+
+export const metadata: Metadata = {
+  title: 'Page not found',
+  description: 'This route isn’t on the map.',
+  robots: { index: false },
+};
+
+/** A route that starts at a known pin and runs off the edge of the map. */
+function LostRoute() {
+  return (
+    <svg
+      aria-hidden
+      focusable="false"
+      viewBox="0 0 320 220"
+      fill="none"
+      className="w-full max-w-md"
+    >
+      <path
+        d="M40 180 C 90 170, 100 120, 150 112 S 230 70, 262 44"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        className="stroke-lime/80"
+      />
+      <path
+        d="M262 44 C 275 34, 290 28, 312 26"
+        strokeWidth="2"
+        strokeDasharray="4 7"
+        strokeLinecap="round"
+        className="stroke-cloud-muted/60"
+      />
+      <circle cx="40" cy="180" r="7" className="fill-cloud" />
+      <circle
+        cx="150"
+        cy="112"
+        r="4"
+        className="fill-navy-800 stroke-lime"
+        strokeWidth="2"
+      />
+      <circle
+        cx="262"
+        cy="44"
+        r="20"
+        strokeWidth="1.5"
+        strokeDasharray="3 5"
+        className="stroke-cloud-muted"
+      />
+      <text
+        x="262"
+        y="50"
+        textAnchor="middle"
+        className="fill-cloud font-lcd"
+        style={{ fontSize: 18 }}
+      >
+        ?
+      </text>
+    </svg>
+  );
+}
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-bgbase text-primary flex flex-col items-center justify-center p-6 selection:bg-secondary/20">
-      {/* Ambient background glow */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[20%] left-[20%] w-[500px] h-[500px] rounded-full bg-primary/5 blur-[120px] dark:bg-primary/10" />
-        <div className="absolute bottom-[20%] right-[20%] w-[500px] h-[500px] rounded-full bg-secondary/5 blur-[120px] dark:bg-secondary/10" />
-      </div>
-
-      <div className="relative z-10 max-w-xl w-full text-center">
-        {/* 404 Display Badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-accent/10 border border-accent/20 text-accent text-xs font-bold uppercase tracking-wider mb-6">
-          <AlertTriangle size={14} />
-          AST Node Not Found
-        </div>
-
-        {/* Large 404 heading in Space Grotesk */}
-        <h1 className="text-7xl sm:text-9xl font-display font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary via-secondary to-accent mb-4 select-none">
-          404
-        </h1>
-
-        <h2 className="text-2xl sm:text-3xl font-heading font-bold text-primary mb-3 tracking-tight">
-          Lost in the Architecture?
-        </h2>
-
-        <p className="text-textmuted text-base leading-relaxed mb-8 max-w-md mx-auto">
-          The requested coordinate or file path does not exist in the current knowledge graph. It may have been refactored, renamed, or unindexed.
-        </p>
-
-        {/* Action card with quick routes */}
-        <div className="card-premium p-6 mb-8 text-left">
-          <div className="text-xs font-bold uppercase tracking-wider text-textmuted mb-4">
-            Quick System Navigation
+    <MarketingLayout>
+      <LandingSection
+        labelledBy="nf-title"
+        index={404}
+        name="Off the map"
+        className="flex flex-1 flex-col justify-center pt-20 md:pt-24"
+        backdrop={
+          <Contours className="[mask-image:radial-gradient(ellipse_at_70%_50%,black_25%,transparent_75%)]" />
+        }
+      >
+        <div className="grid min-h-[60svh] grid-cols-1 items-center gap-10 md:grid-cols-2">
+          <div>
+            <p className="font-lcd text-score-xl text-cloud-muted">404</p>
+            <h1
+              id="nf-title"
+              className="relative mt-2 max-w-[16ch] font-display text-display-md font-bold text-balance text-cloud lg:text-display-lg"
+            >
+              <Waypoint />
+              This route isn’t on the map.
+            </h1>
+            <p className="mt-4 max-w-[48ch] font-mono text-body-lg text-cloud-muted">
+              The link may be old, or the report it pointed to was deleted.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button href="/">Back to the homepage</Button>
+              <Button href="/dashboard" variant="secondary">
+                Go to projects
+              </Button>
+              <Button href="/docs" variant="ghost">
+                Read the docs
+              </Button>
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Link
-              href="/dashboard"
-              className="flex items-center gap-3 p-3 rounded-xl bg-bgbase border border-bordercolor hover:border-primary hover:text-primary transition-all text-sm font-semibold group"
-            >
-              <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center group-hover:scale-105 transition-transform">
-                <Home size={16} />
-              </div>
-              <div>
-                <div className="text-primary font-bold">Dashboard Home</div>
-                <div className="text-[11px] text-textmuted font-normal">View your projects</div>
-              </div>
-            </Link>
-
-            <Link
-              href="/dashboard/graph"
-              className="flex items-center gap-3 p-3 rounded-xl bg-bgbase border border-bordercolor hover:border-secondary hover:text-secondary transition-all text-sm font-semibold group"
-            >
-              <div className="w-8 h-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center group-hover:scale-105 transition-transform">
-                <GitGraph size={16} />
-              </div>
-              <div>
-                <div className="text-primary font-bold">Architecture Map</div>
-                <div className="text-[11px] text-textmuted font-normal">Interactive graph</div>
-              </div>
-            </Link>
-
-            <Link
-              href="/dashboard/capabilities"
-              className="flex items-center gap-3 p-3 rounded-xl bg-bgbase border border-bordercolor hover:border-accent hover:text-accent transition-all text-sm font-semibold group"
-            >
-              <div className="w-8 h-8 rounded-lg bg-accent/10 text-accent flex items-center justify-center group-hover:scale-105 transition-transform">
-                <Compass size={16} />
-              </div>
-              <div>
-                <div className="text-primary font-bold">Capabilities</div>
-                <div className="text-[11px] text-textmuted font-normal">Domain features</div>
-              </div>
-            </Link>
-
-            <Link
-              href="/dashboard/gaps"
-              className="flex items-center gap-3 p-3 rounded-xl bg-bgbase border border-bordercolor hover:border-error hover:text-error transition-all text-sm font-semibold group"
-            >
-              <div className="w-8 h-8 rounded-lg bg-error/10 text-error flex items-center justify-center group-hover:scale-105 transition-transform">
-                <ShieldCheck size={16} />
-              </div>
-              <div>
-                <div className="text-primary font-bold">Logic Gaps</div>
-                <div className="text-[11px] text-textmuted font-normal">Security & alerts</div>
-              </div>
-            </Link>
+          <div className="flex justify-center md:justify-end">
+            <LostRoute />
           </div>
         </div>
-
-        {/* Back CTA */}
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 btn-primary px-6 py-3 rounded-xl text-sm font-bold shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
-        >
-          <ArrowLeft size={16} />
-          Return to CodeAtlas Homepage
-        </Link>
-      </div>
-    </div>
+      </LandingSection>
+    </MarketingLayout>
   );
 }

@@ -1,0 +1,24 @@
+export const meta = {
+  title: 'Re-scanning',
+  description: 'Scan a project again after you change it, and compare runs.',
+};
+
+A report is a snapshot of one commit. After you fix something, re-scan to get a fresh report.
+
+## Re-scan a project
+
+Press **Re-scan** on a report, or on the project in your projects list. You need the Developer role or higher.
+
+- **Repositories added by link** are cloned again, so the new scan reads the latest commit.
+- **Repositories uploaded as a ZIP** can't be re-cloned. CodeAtlas deletes your code after reading it, so upload a new ZIP to scan your changes.
+
+Only one scan per project runs at a time. If one is already running, wait for it to finish.
+
+## Compare runs
+
+Every scan keeps its own report. **Scan activity** on the report shows the project's recent scans and how many findings each had, so you can see the count go down as you fix things. Your scan history lists every run.
+
+## Coming soon
+
+- **Scan on push** <ComingSoon />: re-scan automatically when you push.
+- **What changed between scans** <ComingSoon />: which findings are new, which are fixed.

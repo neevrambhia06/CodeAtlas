@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import createMDX from "@next/mdx";
+
+// Docs and guides are MDX files in /content, imported by their pages (no MDX page routes).
+const withMDX = createMDX({});
 
 const securityHeaders = [
   {
@@ -26,6 +30,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
+  images: {
+    // AVIF first, WebP fallback, for the editorial photos in /public/images.
+    formats: ["image/avif", "image/webp"],
+  },
   async headers() {
     return [
       {
@@ -36,7 +44,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSentryConfig(nextConfig, {
+export default withSentryConfig(withMDX(nextConfig), {
   // For all available options, see:
   // https://github.com/getsentry/sentry-webpack-plugin#options
 

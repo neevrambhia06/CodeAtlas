@@ -1,0 +1,25 @@
+export const meta = {
+  title: 'Post template',
+  description: 'A preview of how a blog post looks. Drafts only show in development, never on the live site.',
+  date: '2026-12-03',
+  author: { name: 'CodeAtlas team' },
+  draft: true,
+};
+
+This draft shows the blog's layout: the cover drawn from the contour map, the author chip, the reading time, and how text and code look. Copy this file to start a post, give it a new name (the name becomes its URL), and remove `draft: true` when it's ready.
+
+## A heading
+
+Body text is set in JetBrains Mono, like the rest of the site. Keep paragraphs short.
+
+```ts
+export function verify(signature: string, body: string) {
+  return stripe.webhooks.constructEvent(body, signature, secret);
+}
+```
+
+> Asides render as a callout.
+
+## Another heading
+
+Lists, links and `inline code` work as they do in the docs.

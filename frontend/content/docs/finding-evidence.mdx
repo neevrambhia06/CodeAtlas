@@ -1,0 +1,37 @@
+export const meta = {
+  title: 'Finding evidence',
+  description: 'How CodeAtlas backs every finding with file and line evidence, and how to check it.',
+};
+
+CodeAtlas never guesses. Every finding comes with the evidence it was raised on, so you can check it yourself before you act.
+
+## What a finding shows
+
+Open a finding to see:
+
+- **What was expected**: what safe code would do here.
+- **What was checked**: the files, routes and functions CodeAtlas looked at.
+- **What was found**: what it saw instead.
+- **Why it matters**: what could go wrong.
+- **How to fix it**: a recommendation for your code.
+- **Evidence**: one or more traces, each naming a file, the function or route, and how it supports the finding. Where CodeAtlas knows the lines, it shows the snippet with the flagged line marked.
+
+```text
+src/payments/stripe.ts:42  handleWebhook
+  Route handler for POST /webhooks/stripe
+  Reads the event from the request body without verifying the Stripe-Signature header.
+```
+
+Evidence snippets are kept short, up to 200 characters, so a report never holds more of your code than it needs.
+
+## Claims that can't be checked are thrown out
+
+Before a report is saved, every finding is checked against the map of your code built during the scan. A finding that names a file, route or function that isn't in your repository is discarded, not shown with a warning.
+
+## When the evidence is an absence
+
+Missing-logic findings point at something that isn't there, so their evidence is the list of places CodeAtlas searched. If you know the logic lives somewhere it didn't look, such as a separate service or a library, that finding doesn't apply to you.
+
+## Check before you act
+
+Treat a report as a careful first review, not a verdict. Open the file, read the lines, and confirm the problem in your code before you change it.
